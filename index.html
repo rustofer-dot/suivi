@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; manifest-src 'self'; script-src 'sha256-2+1IZt8ahxH5ICNhVK5Xy8kdmK/ATkJ+kczrvT4kmEw=' 'sha256-S2b15m/ewEbuV7M3O//TjBFOvvkuE4OnKK61bPojRTQ='; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://api.kraken.com https://api.coingecko.com https://www.alphavantage.co https://api.twelvedata.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; manifest-src 'self'; script-src 'sha256-2+1IZt8ahxH5ICNhVK5Xy8kdmK/ATkJ+kczrvT4kmEw=' 'sha256-dnr5LdcCiBNukvagZgX1BuXDy7Ijjp3sqwff57kVJzo='; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://api.kraken.com https://api.coingecko.com https://www.alphavantage.co https://api.twelvedata.com; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#0b0f16">
@@ -340,7 +340,8 @@ let AIRQ=lireCache('patrimoine.airq'); if(AIRQ&&!AIRQ.o) AIRQ=null;   // {price,
 const IDX_SEED={"emu":{"price":239.65,"date":"2026-12-18","series":{"2026-12-07":242.6,"2026-12-08":241.9,"2026-12-09":242.8,"2026-12-10":239.45,"2026-12-11":238.25,"2026-12-14":238.25,"2026-12-15":235.75,"2026-12-16":233.6,"2026-12-17":237.3,"2026-12-18":239.65},"at":0},"world":{"price":6.309,"date":"2026-12-18","series":{"2026-12-07":6.197,"2026-12-08":6.187,"2026-12-09":6.225,"2026-12-10":6.16,"2026-12-11":6.143,"2026-12-14":6.122,"2026-12-15":6.029,"2026-12-16":6.015,"2026-12-17":6.19,"2026-12-18":6.309},"at":0}};   // cours réels du 07 au 18/12/2026, remplacés dès la première mise à jour
 let IDXQ=lireCache('patrimoine.idxq')||IDX_SEED; // {at,emu:{price,date,series},world:{…}} : SXR7 (MSCI EMU) et DCAM (MSCI World)
 const idxOk=f=>f.mode==='idx'&&IDXQ&&IDXQ.emu&&IDXQ.world&&f.idxRef&&f.idxRef.emu>0&&f.idxRef.world>0;
-const closeAt=(series,date)=>{const d=Object.keys(series).filter(x=>x<=date).sort().pop();return d?series[d]:null;};
+const closeAt=(series,date)=>{const j=Object.keys(series).sort(); if(!j.length||j[j.length-1]<date) return null;   // cours pas encore à jour : on garde la valeur officielle
+  const d=j.filter(x=>x<=date).pop();return d?series[d]:null;};
 function fundVL(f){
   if(idxOk(f)) return f.vl*(.5*IDXQ.emu.price/f.idxRef.emu+.5*IDXQ.world.price/f.idxRef.world);  // 50 % MSCI EMU + 50 % MSCI World
   if(f.mode==='air'&&AIRQ&&f.airRef>0) return f.vl*AIRQ.price/f.airRef;            // suit l'action de l'entreprise
@@ -353,7 +354,7 @@ const accFundsVal=a=>Math.round(a.funds.reduce((t,f)=>t+fundVal(f),0)*100)/100;
 /* Mises à jour de tes données : chacune est conditionnelle (elle ne s'applique que si elle manque),
    et elles sont vérifiées à CHAQUE ouverture. Ainsi, même si un ancien onglet réécrit de vieilles données,
    la prochaine ouverture remet tout d'aplomb. */
-const CODE_VERSION = 26;
+const CODE_VERSION = 27;
 const PATCHES = [];                       // aucune donnée personnelle dans cette version
 function upcoming(st){
   const list=[...(st.deadlines||[]).map(d=>({...d})),...(st.pegUnlocks||[]).map(u=>({date:u.date,kind:'peg',label:'Déblocage épargne salariale',amount:u.amount,info:'Montant disponible estimé avec la valeur actuelle du PEG.'}))];
@@ -1196,7 +1197,7 @@ async function fetchEntreprise(force){
   AIRQ=q;
   // Point de départ : cours de l'action à la date de la VL Amundi (ou le jour de cotation précédent)
   let changed=false;
-  funds.forEach(f=>{if(!(f.airRef>0)&&f.vlDate){const d=Object.keys(q.series).filter(x=>x<=f.vlDate).sort().pop();if(d){f.airRef=q.series[d];changed=true;}}});
+  funds.forEach(f=>{if(!(f.airRef>0)&&f.vlDate){const c=closeAt(q.series,f.vlDate);if(c>0){f.airRef=c;changed=true;}}});
   if(changed) save();
   applyLive(); save();
   const ae=document.activeElement; if(!(ae&&ae.closest&&ae.closest('#view')&&/INPUT|SELECT/.test(ae.tagName))) render();
