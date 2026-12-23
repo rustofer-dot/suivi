@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; manifest-src 'self'; script-src 'sha256-2+1IZt8ahxH5ICNhVK5Xy8kdmK/ATkJ+kczrvT4kmEw=' 'sha256-LAK8l2AdULYi0+BHAK3cyc9WQIPPUOIXkVMenz5K7nk='; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://api.kraken.com https://api.coingecko.com https://www.alphavantage.co https://api.twelvedata.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; manifest-src 'self'; script-src 'sha256-2+1IZt8ahxH5ICNhVK5Xy8kdmK/ATkJ+kczrvT4kmEw=' 'sha256-S2b15m/ewEbuV7M3O//TjBFOvvkuE4OnKK61bPojRTQ='; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://api.kraken.com https://api.coingecko.com https://www.alphavantage.co https://api.twelvedata.com; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#0b0f16">
@@ -126,6 +126,8 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
 .mile:last-child{border:0}
 .help p{margin:0 0 8px;color:#c7d1dc}
 .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px;vertical-align:middle}
+@media (prefers-reduced-motion:reduce){.live .pulse{animation:none}}
+@media (max-width:760px){.btn,.btn.small,nav button,input:not([type=checkbox]):not([type=color]),select{min-height:44px}.btn{min-width:44px}}
 
 /* ===== iPhone ===== */
 .only-m{display:none}
@@ -144,7 +146,7 @@ html{color-scheme:dark}
   .top .btn{width:44px;height:44px;padding:0;font-size:20px;flex:none}
   .live{font-size:11px;padding:6px 9px;white-space:nowrap}.live .mut{display:none}
   nav{position:fixed;left:0;right:0;bottom:0;z-index:6;gap:0;overflow:visible;background:#0e141d;border-top:1px solid var(--line);padding:0 max(4px,env(safe-area-inset-right)) env(safe-area-inset-bottom) max(4px,env(safe-area-inset-left))}
-  nav button{flex:1 1 0;min-width:0;padding:7px 0 6px;font-size:10px;border-bottom:0;border-top:2px solid transparent;display:flex;flex-direction:column;align-items:center;gap:2px}
+  nav button{flex:1 1 0;min-width:0;padding:7px 0 6px;font-size:11px;border-bottom:0;border-top:2px solid transparent;display:flex;flex-direction:column;align-items:center;gap:2px}
   nav button.on{color:var(--accent);border-color:var(--accent)}
   nav svg{width:22px;height:22px}
   header{backdrop-filter:none;background:#0b0f16}          /* sinon la barre du bas se cale sur l'en-tête */
@@ -156,10 +158,10 @@ html{color-scheme:dark}
   .donut-wrap{justify-content:center}.legend{flex:1 1 100%}
   .acc-cards{grid-template-columns:1fr}
   .alloc-row{grid-template-columns:64px 1fr 104px;gap:8px}
-  input,select,.field input,.field select,td input,td select{font-size:16px!important;min-height:42px}
+  input,select,.field input,.field select,td input,td select{font-size:16px!important;min-height:44px}
   input[type=checkbox]{min-height:0;width:22px;height:22px}
   .row .field{min-width:130px}
-  .btn{min-height:42px}.btn.small{min-height:36px;padding:6px 12px}
+  .btn{min-height:44px}.btn.small{min-height:44px;padding:6px 12px}
   .tbl{-webkit-overflow-scrolling:touch}
   .tbl th:first-child,.tbl td:first-child{position:sticky;left:0;background:var(--panel)}
   /* tableaux de saisie : une fiche par ligne */
@@ -196,9 +198,9 @@ html{color-scheme:dark}
 <header>
   <div class="wrap">
     <div class="top">
-      <div class="brand"><span class="lbl">Mon </span>Patrimoine<small id="subtitle"></small></div>
+      <div class="brand" role="heading" aria-level="1"><span class="lbl">Mon </span>Patrimoine<small id="subtitle"></small></div>
       <div class="spacer"></div>
-      <span id="live" class="live" data-act="refreshLive" title="Cours BTC/EUR en direct (Kraken) — clic pour actualiser"></span>
+      <span id="live" class="live" role="button" tabindex="0" data-act="refreshLive" title="Cours BTC/EUR en direct (Kraken) — clic pour actualiser"></span>
       <span id="saveHint" class="save-hint"></span>
       <button class="btn" data-act="export" title="Sauvegarder" aria-label="Sauvegarder">⤓<span class="lbl"> Sauvegarder</span></button>
       <button class="btn primary" data-act="update" aria-label="Relevé du mois">＋<span class="lbl"> Relevé du mois</span></button>
@@ -208,7 +210,7 @@ html{color-scheme:dark}
 </header>
 <main class="wrap" id="view"></main>
 
-<dialog id="dlg">
+<dialog id="dlg" aria-label="Relevé mensuel">
   <div class="dlg-h">
     <h2>Relevé mensuel</h2>
     <div class="spacer"></div>
@@ -302,12 +304,24 @@ function defaultState(){
 /* Sauvegarde intégrée : chargée automatiquement une seule fois à l'ouverture */
 const EMBED = null;
 const EMBED_KEY = 'patrimoine.embedApplied';
+// Données illisibles : jamais écrasées en silence. Le texte abîmé est mis de côté et la copie de secours (réécrite à chaque enregistrement) prend le relais.
+let ALERTE='';
+const valide=t=>{try{const s=JSON.parse(t);return s&&Array.isArray(s.accounts)&&Array.isArray(s.snapshots)?s:null;}catch(_){return null;}};
+const lireCache=k=>{try{return JSON.parse(localStorage.getItem(k)||'null');}catch(_){return null;}};
 function load(){
   const stamp = EMBED && (EMBED.settings?.lastExport || 'embed');
   if(EMBED && localStorage.getItem(EMBED_KEY)!==stamp){ localStorage.setItem(EMBED_KEY, stamp); return normalize(JSON.parse(JSON.stringify(EMBED))); }
-  try{const s=JSON.parse(localStorage.getItem(KEY)); if(s && Array.isArray(s.accounts) && Array.isArray(s.snapshots)) return normalize(s);}catch(e){}
+  const brut=localStorage.getItem(KEY), s=valide(brut); if(s) return normalize(s);
+  if(brut){
+    try{localStorage.setItem(KEY+'.illisible',brut);}catch(_){}
+    const r=valide(localStorage.getItem(KEY+'.secours'));
+    if(r){ALERTE='Tes données enregistrées étaient illisibles. La copie de secours a été reprise : vérifie tes derniers montants.';return normalize(r);}
+    ALERTE='Tes données enregistrées sont illisibles et il n\'y a pas de copie de secours. Les montants affichés ne sont pas à jour : importe ta dernière sauvegarde.';
+    if(EMBED) return normalize(JSON.parse(JSON.stringify(EMBED)));
+  }
   return defaultState();
 }
+// Données relues ou importées : texte simple uniquement, aucun balisage possible
 function cleanIn(v){if(typeof v==='string') return v.replace(/[<>"`]/g,'');if(Array.isArray(v)) return v.map(cleanIn);if(v&&typeof v==='object') return Object.fromEntries(Object.entries(v).filter(([k])=>k!=='__proto__').map(([k,x])=>[cleanIn(k),cleanIn(x)]));return v;}
 function normalize(s){
   s=cleanIn(s);
@@ -315,14 +329,16 @@ function normalize(s){
   s.settings=Object.assign({}, d.settings, s.settings||{});
   s.settings.targets=Object.assign({}, d.settings.targets, s.settings.targets||{});
   s.flows=s.flows||[];
-  s.accounts.forEach(a=>{a.initialInvested=+a.initialInvested||0; a.cap=+a.cap||0;});
+  if(s.settings&&!s.settings.airOuverture){s.settings.airOuverture=true; s.accounts.forEach(a=>(Array.isArray(a.funds)?a.funds:[]).forEach(f=>{if(f.mode==='air') f.airRef=null;}));}   // repère recalculé au cours d'ouverture
+  for(const k of ['snapshots','flows']) s[k]=s[k].filter(x=>{x.month=String(x.month||'').slice(0,7);return /^\d{4}-(0[1-9]|1[0-2])$/.test(x.month);});   // un mois invalide bloquait toute la page
+  s.accounts.forEach(a=>{a.initialInvested=+a.initialInvested||0; a.cap=+a.cap||0; if(a.rate!==undefined) a.rate=+a.rate||0;});
   return s;
 }
 let S = load();
 /* Fonds d'épargne salariale : valeur estimée d'une part */
-let AIRQ=JSON.parse(localStorage.getItem('patrimoine.airq')||'null');   // {price,date,series:{date:close}}
+let AIRQ=lireCache('patrimoine.airq'); if(AIRQ&&!AIRQ.o) AIRQ=null;   // {price,date,series:{date:ouverture}} : Amundi valorise ce fonds au cours d'ouverture (vérifié les 18 et 22/12/2026)
 const IDX_SEED={"emu":{"price":239.65,"date":"2026-12-18","series":{"2026-12-07":242.6,"2026-12-08":241.9,"2026-12-09":242.8,"2026-12-10":239.45,"2026-12-11":238.25,"2026-12-14":238.25,"2026-12-15":235.75,"2026-12-16":233.6,"2026-12-17":237.3,"2026-12-18":239.65},"at":0},"world":{"price":6.309,"date":"2026-12-18","series":{"2026-12-07":6.197,"2026-12-08":6.187,"2026-12-09":6.225,"2026-12-10":6.16,"2026-12-11":6.143,"2026-12-14":6.122,"2026-12-15":6.029,"2026-12-16":6.015,"2026-12-17":6.19,"2026-12-18":6.309},"at":0}};   // cours réels du 07 au 18/12/2026, remplacés dès la première mise à jour
-let IDXQ=JSON.parse(localStorage.getItem('patrimoine.idxq')||'null')||IDX_SEED; // {at,emu:{price,date,series},world:{…}} : SXR7 (MSCI EMU) et DCAM (MSCI World)
+let IDXQ=lireCache('patrimoine.idxq')||IDX_SEED; // {at,emu:{price,date,series},world:{…}} : SXR7 (MSCI EMU) et DCAM (MSCI World)
 const idxOk=f=>f.mode==='idx'&&IDXQ&&IDXQ.emu&&IDXQ.world&&f.idxRef&&f.idxRef.emu>0&&f.idxRef.world>0;
 const closeAt=(series,date)=>{const d=Object.keys(series).filter(x=>x<=date).sort().pop();return d?series[d]:null;};
 function fundVL(f){
@@ -332,18 +348,18 @@ function fundVL(f){
   return f.vl;
 }
 const empSum=(a,y)=>(a.employerPrior||[]).filter(e=>!y||e.year===y).reduce((t,e)=>t+(+e.participation||0)+(+e.interessement||0)+(+e.abondement||0),0);
-const fundVal=f=>Math.round((f.parts||0)*fundVL(f)*100)/100;
+const fundVal=f=>f.somme!=null?f.somme:Math.round((f.parts||0)*fundVL(f)*100)/100;
 const accFundsVal=a=>Math.round(a.funds.reduce((t,f)=>t+fundVal(f),0)*100)/100;
 /* Mises à jour de tes données : chacune est conditionnelle (elle ne s'applique que si elle manque),
    et elles sont vérifiées à CHAQUE ouverture. Ainsi, même si un ancien onglet réécrit de vieilles données,
    la prochaine ouverture remet tout d'aplomb. */
-const CODE_VERSION = 14;
+const CODE_VERSION = 26;
 const PATCHES = [];                       // aucune donnée personnelle dans cette version
 function upcoming(st){
   const list=[...(st.deadlines||[]).map(d=>({...d})),...(st.pegUnlocks||[]).map(u=>({date:u.date,kind:'peg',label:'Déblocage épargne salariale',amount:u.amount,info:'Montant disponible estimé avec la valeur actuelle du PEG.'}))];
   return list.map(d=>({...d,days:Math.ceil((new Date(d.date)-Date.now())/864e5)})).sort((a,b)=>a.date.localeCompare(b.date));
 }
-function inTime(days){if(days<=0) return 'atteinte';const y=Math.floor(days/365),m=Math.round((days%365)/30.4);return 'dans '+(y?y+' an'+(y>1?'s':'')+(m?' ':''):'')+(m?m+' mois':(y?'':days+' jours'));}
+function inTime(days){if(days<=0) return 'atteinte';const t=Math.round(days/30.44),y=Math.floor(t/12),m=t%12;return 'dans '+(t<1?days+' jour'+(days>1?'s':''):[y?y+' an'+(y>1?'s':''):'',m?m+' mois':''].filter(Boolean).join(' '));}
 const cushionOf=st=>(+st.cushionTarget||0)||(+st.monthlyExpenses||0)*(+st.cushionMonths||0);
 const incomeOf=st=>(+st.monthlyIncome||0)+(+st.extraIncome||0);
 const runPatches=st=>PATCHES.forEach(p=>{try{p(st);}catch(e){console.warn('Mise à jour ignorée',e);}});
@@ -357,7 +373,8 @@ function save(){
     return;
   }
   S.codeVersion=CODE_VERSION;
-  localStorage.setItem(KEY, JSON.stringify(S));
+  const txt=JSON.stringify(S); try{localStorage.setItem(KEY+'.secours',txt);}catch(_){}
+  localStorage.setItem(KEY,txt);
 }
 save();
 // Garde les onglets ouverts synchronisés entre eux
@@ -370,7 +387,14 @@ addEventListener('storage',e=>{
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>Math.random().toString(36).slice(2,9);
-const num=v=>{const n=parseFloat(String(v??'').replace(/[\s €]/g,'').replace(',','.'));return isNaN(n)?0:n;};
+// Accepte « 1 794,83 », « 1.794,83 », « 1,794.83 », « −50 », « 12 € » ; NaN si ce n'est pas un nombre
+const lireNombre=v=>{let t=String(v??'').replace(/[\s€%'’]/g,'').replace(/[−–]/g,'-'); if(!t) return 0;
+  const c=t.lastIndexOf(','), p=t.lastIndexOf('.'), n=x=>t.split(x).length-1;
+  if(c>-1&&p>-1) t=c>p?t.replace(/\./g,'').replace(',','.'):t.replace(/,/g,'');
+  else if(c>-1) t=n(',')>1?t.replace(/,/g,''):t.replace(',','.');
+  else if(n('.')>1) t=t.replace(/\./g,'');
+  return /^[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i.test(t)?+t:NaN;};
+const num=v=>{const n=lireNombre(v);return isNaN(n)?0:n;};
 const EUR=new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR',maximumFractionDigits:0});
 const EUR2=new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR',minimumFractionDigits:2,maximumFractionDigits:2});
 const eur=v=>EUR.format(Math.round(v||0));
@@ -384,6 +408,28 @@ function mAdd(m,k){const [y,mo]=m.split('-').map(Number);const d=new Date(y,mo-1
 function mDiff(a,b){const [y1,m1]=a.split('-').map(Number),[y2,m2]=b.split('-').map(Number);return (y2-y1)*12+(m2-m1);}
 
 /* ===================== Calculs ===================== */
+/* Affichage : les placements qui portent le même `groupe` forment une seule ligne.
+   Les données restent séparées (relevé du mois, Données, CSV) ; totaux inchangés. */
+function regrouper(D){
+  const sets=new Map(); D.accs.forEach(a=>{if(a.groupe&&!a.archived) sets.set(a.groupe,[...(sets.get(a.groupe)||[]),a]);});
+  const de=new Map(), gs=new Map();
+  sets.forEach((m,nom)=>{ if(m.length<2) return;
+    const funds=[]; m.forEach(a=>(a.funds||[]).forEach(f=>{const v=fundVal(f), t=funds.find(x=>x.name===f.name&&x.mode===f.mode&&x.vl===f.vl&&x.vlDate===f.vlDate);
+      if(t){t.parts=Math.round((t.parts+(+f.parts||0))*1e6)/1e6; t.somme=Math.round((t.somme+v)*100)/100;} else funds.push({...f,parts:+f.parts||0,somme:v});}));
+    const ep=[]; m.forEach(a=>(a.employerPrior||[]).forEach(e=>{let t=ep.find(x=>x.year===e.year&&!x.est===!e.est); if(!t) ep.push(t={year:e.year,est:e.est});
+      ['participation','interessement','abondement'].forEach(k=>t[k]=(t[k]||0)+(+e[k]||0)); if(e.detail) t.detail=t.detail&&t.detail!==e.detail?t.detail+' ; '+e.detail:e.detail;}));
+    ep.sort((a,b)=>String(b.year).localeCompare(String(a.year)));
+    const notes=[...new Set(m.map(a=>a.note).filter(Boolean))].join(' · '), g={...m[0],id:'g_'+m[0].id,ids:m.map(a=>a.id),name:nom,note:notes,initialInvested:m.reduce((t,a)=>t+(+a.initialInvested||0),0),trades:m.flatMap(a=>a.trades||[])};
+    if(m.some(a=>Array.isArray(a.funds))) g.funds=funds; if(ep.length) g.employerPrior=ep;
+    gs.set(m[0].id,g); m.forEach(a=>de.set(a.id,g)); });
+  if(!gs.size) return D;
+  const accs=D.accs.flatMap(a=>de.has(a.id)?(gs.has(a.id)?[gs.get(a.id)]:[]):[a]), par=id=>D.perAcc.find(p=>p.a.id===id);
+  const perAcc=accs.map(a=>{ if(!a.ids) return par(a.id);
+    const ps=a.ids.map(par), som=k=>ps.reduce((t,p)=>t+(p[k]||0),0), inv=som('inv'), pv=som('pv');
+    return {a,value:som('value'),inv,pv,pvPct:inv>0?pv/inv:NaN,share:som('share'),delta:ps.every(p=>p.delta==null)?null:som('delta'),abond:som('abond'),membres:ps}; });
+  const flows=S.flows.map(f=>de.has(f.account)?{...f,account:de.get(f.account).id}:f), ids=new Map(accs.map(a=>[a.id,a.ids||[a.id]]));
+  return {...D,accs,perAcc,val:(s,id)=>(ids.get(id)||[id]).reduce((t,i)=>t+D.val(s,i),0),flowSum:pred=>flows.filter(pred).reduce((t,f)=>t+(+f.amount||0),0)};
+}
 function calc(){
   const snaps=[...S.snapshots].sort((a,b)=>a.month.localeCompare(b.month));
   const months=snaps.map(s=>s.month);
@@ -397,6 +443,7 @@ function calc(){
   const totals=snaps.map(totalOf);
   const total=totals.at(-1)||0;
   const invested=investedTot(lastM);
+  const abondEst=accs.some(a=>(a.employerPrior||[]).some(e=>e.est&&e.abondement>0)), abondTodo=accs.some(a=>(a.employerPrior||[]).some(e=>e.est&&!(e.abondement>0)));
   const abondTot=flowSum(f=>f.type==='abondement'&&f.month<=lastM)+accs.reduce((t,a)=>t+empSum(a),0);
 
   const perAcc=accs.map(a=>{
@@ -447,7 +494,7 @@ function calc(){
       vers:flowSum(f=>f.type==='versement'&&f.month.startsWith(y)), abond:flowSum(f=>f.type==='abondement'&&f.month.startsWith(y))+accs.reduce((t,a)=>t+empSum(a,y),0)};
   });
 
-  return {snaps, months, accs, val, totals, total, invested, pv:total-invested, abondTot, perAcc, rows, last, prev, lastM,
+  return {snaps, months, accs, val, totals, total, invested, pv:total-invested, abondTot, abondEst, abondTodo, perAcc, rows, last, prev, lastM,
           avgEffort, win, versYear, abondYear, year, etf, btc, strat, precaution, byCat, ytdBase, ytdFlows, annual, investedTot, flowSum};
 }
 
@@ -526,14 +573,23 @@ function volOf(x){
 const STRESS=[['Correction ordinaire',{world:-10,emu:-12,emp:-15,btc:-25,other:-10}],['Krach boursier',{world:-35,emu:-40,emp:-50,btc:-60,other:-30}],['Chute du Bitcoin',{btc:-75}],['Crise chez ton employeur',{emp:-60}]];
 const stressLoss=(x,sh)=>Object.entries(sh).reduce((t,[k,v])=>t+x[k]*v/100,0);
 let MC={key:''};
+// Taux moyen de la partie sans risque : livrets (taux saisi) et fonds monétaires
+function tauxSur(D){
+  let v=0,g=0;
+  D.perAcc.forEach(p=>{if(!(p.value>0)) return; const fs=Array.isArray(p.a.funds)?p.a.funds:[], sum=fs.reduce((t,f)=>t+fundVal(f),0);
+    if(sum>0) fs.filter(f=>f.mode==='money').forEach(f=>{const x=p.value*fundVal(f)/sum;v+=x;g+=x*num(f.rate);});
+    else if(p.a.cat==='precaution'&&!p.a.bucket){v+=p.value;g+=p.value*num(p.a.rate);}});
+  return v?g/v:0;
+}
 function monteCarlo(D){
-  const st=S.settings, c=num(st.projContribution)||Math.round(D.avgEffort)||0, Y=Math.max(1,Math.min(50,Math.round(num(st.projYears)||20))), r=Math.max(-50,num(st.projReturn)), vol=volOf(exposure(D));
-  const key=[Math.round(D.total),c,Y,r,vol.toFixed(1),D.lastM].join('|'); if(MC.key===key) return MC;
+  const st=S.settings, c=num(st.projContribution)||Math.round(D.avgEffort)||0, Y=Math.max(1,Math.min(50,Math.round(num(st.projYears)||20))), r=Math.max(-50,num(st.projReturn)), x=exposure(D), surT=Math.min(x.cash,D.total), rs=tauxSur(D),
+    risk=D.total-surT>1?{...x,cash:0}:{cash:0,world:num(st.targets.etf),emu:0,emp:0,btc:num(st.targets.btc),other:0}, vol=volOf(risk);   // les versements vont aux placements
+  const key=[Math.round(D.total),Math.round(surT),rs.toFixed(2),c,Y,r,vol.toFixed(1),D.lastM].join('|'); if(MC.key===key) return MC;
   let seed=20261; const rnd=()=>{seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return ((t^t>>>14)>>>0)/4294967296;};   // tirages reproductibles
   const N=2000, mu=Math.log(1+r/100)/12, sd=vol/100/Math.sqrt(12), yrs=[...Array(Y+1)].map(()=>new Float64Array(N));
-  for(let n=0;n<N;n++){let v=D.total;yrs[0][n]=v;for(let y=1;y<=Y;y++){for(let m=0;m<12;m++){const z=Math.sqrt(-2*Math.log(1-rnd()))*Math.cos(2*Math.PI*rnd());v=Math.max(0,v*Math.exp(mu+sd*z)+c);}yrs[y][n]=v;}}
+  for(let n=0;n<N;n++){let v=D.total-surT;yrs[0][n]=D.total;for(let y=1;y<=Y;y++){for(let m=0;m<12;m++){const z=Math.sqrt(-2*Math.log(1-rnd()))*Math.cos(2*Math.PI*rnd());v=Math.max(0,v*Math.exp(mu+sd*z)+c);}yrs[y][n]=v+surT*(1+rs/100)**y;}}
   yrs.forEach(a=>a.sort()); const q=p=>yrs.map(a=>a[Math.floor(p*(N-1))]);
-  return MC={key,vol,Y,r,c,labels:yrs.map((_,i)=>String(+D.lastM.slice(0,4)+i)),p10:q(.1),p50:q(.5),p90:q(.9),paid:yrs.map((_,i)=>D.total+c*12*i),
+  return MC={key,vol,rs,surT,Y,r,c,labels:yrs.map((_,i)=>String(+D.lastM.slice(0,4)+i)),p10:q(.1),p50:q(.5),p90:q(.9),paid:yrs.map((_,i)=>D.total+c*12*i),
     prob:m=>yrs[Y].filter(v=>v>=m).length/N, real:v=>v/(1+num(st.projInflation)/100)**Y};
 }
 // Performance hors effet des versements (Dietz modifié, chaîné mois par mois) et pire baisse depuis un sommet
@@ -550,8 +606,8 @@ function insights(D){
   if(D.strat>0){
     const a=D.etf/D.strat*100, drift=a-st.targets.etf;
     if(Math.abs(drift)<=st.tolerance) add('var(--good)','✓',`Allocation ETF/BTC à <b>${a.toFixed(0)}/${(100-a).toFixed(0)}</b> : dans ta cible ${st.targets.etf}/${st.targets.btc} (± ${st.tolerance} pts).`);
-    else { const under=drift<0?'ETF (PEA)':'Bitcoin'; const need=drift<0?(st.targets.etf/100*D.strat-D.etf)/(1-st.targets.etf/100):(st.targets.btc/100*D.strat-D.btc)/(1-st.targets.btc/100);
-      add('var(--warn)','⚖',`Allocation ETF/BTC à <b>${a.toFixed(0)}/${(100-a).toFixed(0)}</b> (cible ${st.targets.etf}/${st.targets.btc}). Oriente tes prochains versements vers le <b>${under}</b> : environ <b>${eur(need)}</b> suffiraient à revenir à la cible sans rien vendre.`);}
+    else { const under=drift<0?'ETF (PEA)':'Bitcoin'; const part=(drift<0?st.targets.etf:st.targets.btc)/100, need=part<1?(part*D.strat-(drift<0?D.etf:D.btc))/(1-part):Infinity;
+      add('var(--warn)','⚖',`Allocation ETF/BTC à <b>${a.toFixed(0)}/${(100-a).toFixed(0)}</b> (cible ${st.targets.etf}/${st.targets.btc}). Oriente tes prochains versements vers le <b>${under}</b>${isFinite(need)?` : environ <b>${eur(need)}</b> suffiraient à revenir à la cible sans rien vendre.`:'. Une cible de 100 % ne peut pas être atteinte sans vendre le reste.'}`);}
   }
   const tgt=cushionOf(st), mo=st.monthlyExpenses>0?D.precaution/st.monthlyExpenses:0;
   if(st.monthlyExpenses>0){
@@ -590,12 +646,13 @@ function render(){
   const le=S.settings.lastExport; const h=$('#saveHint');
   h.textContent=le?`Sauvegardé le ${new Date(le).toLocaleDateString('fr-FR')}`:'Jamais sauvegardé';
   h.className='save-hint'+((!le||(Date.now()-new Date(le))/864e5>30)?' warn':'');
-  $('#view').innerHTML=!S.accounts.length&&tab!=='data'?welcome():keyNotice()+VIEWS[tab](D); $('#view').classList.toggle('v-data',tab==='data'); $('#view').querySelectorAll('table').forEach(t=>label(t,tab==='data'));
+  $('#view').innerHTML=alerteHtml()+(!S.accounts.length&&tab!=='data'?welcome():keyNotice()+VIEWS[tab](tab==='strategie'||tab==='data'?D:regrouper(D))); $('#view').classList.toggle('v-data',tab==='data'); $('#view').querySelectorAll('table').forEach(t=>label(t,tab==='data'));
   charts.forEach(f=>f());
 }
 const chart=(id,fn)=>{charts.push(()=>{const el=document.getElementById(id); if(el) fn(el);});return `<div class="chart" id="${id}"></div>`;};
 
 const VIEWS={};
+const alerteHtml=()=>ALERTE?`<div class="banner" role="alert" style="border-color:var(--warn)"><b>⚠ ${esc(ALERTE)}</b><div class="row" style="margin-top:10px"><button class="btn small" data-act="import">Importer une sauvegarde</button><button class="btn small" data-act="illisible">Télécharger le fichier abîmé</button><button class="btn small" data-act="alerteOk">Compris</button></div></div>`:'';
 VIEWS.overview=D=>{
   const st=S.settings, d=D.prev?D.total-D.totals.at(-2):null;
   const todo=[];
@@ -610,7 +667,7 @@ VIEWS.overview=D=>{
   <div class="grid g4">
     <div class="card kpi"><h3>Patrimoine total</h3><div class="v">${eur(D.total)}</div>
       <div class="s">${d==null?'Premier relevé':`<span class="${cls(d)}">${seur(d)} (${spct(D.totals.at(-2)?d/D.totals.at(-2):NaN)})</span> vs mois préc.`}${ytd!=null?`<br><span class="${cls(ytd)}">${seur(ytd)}</span> depuis le 1er janvier`:''}</div></div>
-    <div class="card kpi"><h3>Capital versé</h3><div class="v">${eur(D.invested)}</div><div class="s">dont ${eur(D.abondTot)} apportés par ton employeur</div></div>
+    <div class="card kpi"><h3>Capital versé</h3><div class="v">${eur(D.invested)}</div><div class="s">dont ${D.abondEst?'≈ ':''}${eur(D.abondTot)} apportés par ton employeur${D.abondTodo?', hors actions offertes (à confirmer)':''}</div></div>
     <div class="card kpi"><h3>Plus-values latentes</h3><div class="v ${cls(D.pv)}">${seur(D.pv)}</div><div class="s">${spct(D.invested>0?D.pv/D.invested:NaN)} sur le capital versé</div></div>
     <div class="card kpi"><h3>Effort d'épargne</h3><div class="v">${eur(D.avgEffort)}<span class="mut" style="font-size:15px;font-weight:500"> /mois</span></div><div class="s">moyenne sur ${D.win} mois · ${eur(D.versYear)} versés en ${D.year}</div></div>
   </div>
@@ -627,10 +684,11 @@ VIEWS.overview=D=>{
       <div class="v">${eur(p.value)}</div>
       <div class="s"><span class="${cls(p.pv)}">${seur(p.pv)} ${isFinite(p.pvPct)?'('+spct(p.pvPct)+')':''}</span> <span class="mut">· ${pct(p.share,0)} du total</span></div>
       ${p.a.cap>0&&p.a.cat==='precaution'?`<div class="bar"><div style="width:${Math.min(100,p.value/p.a.cap*100)}%;background:${p.a.color}"></div></div><div class="hint" style="margin-top:4px">${pct(p.value/p.a.cap,0)} du plafond (${eur(p.a.cap)})</div>`:''}
-      ${p.a.live==='etf'?`<div class="live-l">${esc(p.a.etfName||p.a.ticker||'ETF')} · cours ${p.a.price?EUR2.format(p.a.price):'—'}${p.a.priceDate?' au '+new Date(p.a.priceDate).toLocaleDateString('fr-FR'):''}<br>${p.a.quantity>0?`${String(p.a.quantity).replace('.',',')} parts · PRU ${EUR2.format(p.inv/p.a.quantity)}`:'Indique ton nombre de parts dans le relevé'} · <a href="https://live.euronext.com/fr/product/etfs/${esc(p.a.isin)}-XPAR" target="_blank" rel="noopener" style="color:var(--accent)">voir le cours</a></div>`:''}
-      ${p.a.live==='peg'&&Array.isArray(p.a.funds)?`<div class="funds">${p.a.funds.map(f=>`<div><span>${esc(f.name)}<br><span class="hint">${String(f.parts).replace('.',',')} parts × ${EUR2.format(fundVL(f))} ${f.mode==='air'?(f.airRef>0&&AIRQ?'· suit l\'action de l\'entreprise':'· VL Amundi'):f.mode==='money'?'· monétaire estimé':idxOk(f)?'· estimé, 50 % MSCI EMU + 50 % World':'· VL du '+new Date(f.vlDate).toLocaleDateString('fr-FR')}</span></span><b>${EUR2.format(fundVal(f))}</b></div>`).join('')}</div>`:''}
-      ${(p.a.employerPrior||[]).length?`<div class="live-l">${p.a.employerPrior.map(e=>`Employeur ${e.year} : participation ${EUR2.format(e.participation||0)} · intéressement ${EUR2.format(e.interessement||0)}${e.abondement?' · abondement '+EUR2.format(e.abondement):''}`).join('<br>')}</div>`:''}
-      ${p.a.live==='etf'&&p.a.plannedAmount>0&&!(p.a.quantity>0)&&p.a.price>0?(()=>{const n=Math.floor(p.a.plannedAmount/p.a.price);return `<div class="plan">🎯 <b>Achat prévu : ${n.toLocaleString('fr-FR')} parts</b> ≈ ${EUR2.format(n*p.a.price)}<br><span class="hint">${eur(p.a.plannedAmount)} au cours actuel de ${EUR2.format(p.a.price)} (parts entières)</span><div style="margin-top:8px"><button class="btn small primary" data-act="doPlan" data-id="${p.a.id}">J'ai acheté</button></div></div>`;})():''}
+      ${p.a.rate>0?`<div class="live-l">Taux <b>${taux(p.a.rate)}</b> net par an · ≈ ${seur(interets(p))} d'intérêts sur un an</div>`:''}
+      ${p.a.live==='etf'&&p.a.quantity>0?`<div class="live-l">${esc(p.a.etfName||p.a.ticker||'ETF')} · cours ${p.a.price?EUR2.format(p.a.price):'—'}${p.a.priceDate?' au '+new Date(p.a.priceDate).toLocaleDateString('fr-FR'):''}<br>${String(p.a.quantity).replace('.',',')} parts · PRU ${EUR2.format(p.inv/p.a.quantity)} · <a href="https://live.euronext.com/fr/product/etfs/${esc(p.a.isin)}-XPAR" target="_blank" rel="noopener" style="color:var(--accent)">voir le cours</a></div>`:''}
+      ${p.membres?`<div class="funds membres">${p.membres.map(q=>`<div><span>${esc(q.a.name.replace(/^(PEG|PER COL) /,''))}</span><span><b>${EUR2.format(q.value)}</b> <span class="${cls(q.pv)}">${seur(q.pv)}</span></span></div>`).join('')}</div>`:''}
+      ${p.a.live==='peg'&&Array.isArray(p.a.funds)?`<div class="funds">${p.a.funds.map(f=>`<div><span>${esc(f.name)}<br><span class="hint">${String(f.parts).replace('.',',')} parts × ${EUR2.format(fundVL(f))} ${f.mode==='air'?(f.airRef>0&&AIRQ?'· suit l\'action de l\'entreprise':'· VL Amundi'):f.mode==='money'?'· monétaire estimé':idxOk(f)?'· estimé, 50 % MSCI EMU + 50 % World':'· VL du '+new Date(f.vlDate).toLocaleDateString('fr-FR')}</span></span><b>${EUR2.format(fundVal(f))}</b></div>`).join('')}</div>${(()=>{const o=p.a.funds.reduce((t,f)=>t+Math.round((f.parts||0)*(f.vl||0)*100)/100,0);return Math.abs(o-p.value)>=.5?`<div class="live-l">Dernières valeurs officielles : <b>${EUR2.format(o)}</b>. Le reste est une estimation du jour.</div>`:'';})()}`:''}
+      ${(p.a.employerPrior||[]).length?`<div class="live-l">${p.a.employerPrior.map(e=>e.est&&!(e.abondement>0)?`${esc(e.year)} : actions offertes par ton employeur, montant à confirmer`:e.est?`${esc(e.year)} ${esc(e.detail||'')} : ≈ ${eur(e.abondement)} de ton employeur (estimation, déjà dans le capital versé)`:`Employeur ${e.year} : participation ${EUR2.format(e.participation||0)} · intéressement ${EUR2.format(e.interessement||0)}${e.abondement?' · abondement '+EUR2.format(e.abondement):''}${e.detail?' ('+esc(e.detail)+')':''}`).join('<br>')}</div>`:''}
       ${p.a.live==='bitcoin'&&p.a.quantity>0?`<div class="live-l">${String(p.a.quantity).replace('.',',')} BTC · PRU ${eur(p.inv/p.a.quantity)}${LIVE.price?` · cours ${eur(LIVE.price)} <span class="${cls(LIVE.price-p.inv/p.a.quantity)}">(${spct(LIVE.price/(p.inv/p.a.quantity)-1)})</span>`:''}</div>`:''}
       ${p.a.note?`<div class="note">● ${esc(p.a.note)}</div>`:''}
     </div>`).join('')}</div></div>`;
@@ -654,23 +712,35 @@ VIEWS.evolution=D=>{
   </table></div></div>`;
 };
 
+const taux=r=>r.toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2})+' %';
+const interets=p=>p.a.rate>0?p.value*p.a.rate/100:0;             // intérêts sur un an si le solde et le taux ne bougent pas
+function livretsCard(D){
+  const l=D.perAcc.filter(p=>p.a.rate>0&&!p.a.archived&&p.value>0); if(!l.length) return '';
+  const v=l.reduce((t,p)=>t+p.value,0), i=l.reduce((t,p)=>t+interets(p),0);
+  return `<div class="card" id="livrets" style="margin-top:16px"><h3>Rendement des livrets <span class="r hint">taux nets d'impôt</span></h3><div class="tbl"><table>
+    <tr><th>Livret</th><th>Solde</th><th>Taux par an</th><th>Intérêts sur un an (estimés)</th></tr>
+    ${l.map(p=>`<tr><td><span class="dot" style="background:${p.a.color}"></span>${esc(p.a.name)}</td><td>${eur(p.value)}</td><td><b>${taux(p.a.rate)}</b></td><td class="pos">≈ ${seur(interets(p))}</td></tr>`).join('')}
+    <tr><td><b>Total</b></td><td><b>${eur(v)}</b></td><td><b>${taux(i/v*100)}</b> en moyenne</td><td class="pos"><b>≈ ${seur(i)}</b></td></tr>
+  </table></div><p class="hint">Estimation si le solde et le taux ne changent pas. Elle n'est pas ajoutée à ton patrimoine : les intérêts y entrent quand la banque les verse, le 31 décembre, et que tu saisis le nouveau solde sans le compter comme un versement. Le taux se modifie dans l'onglet des données.</p></div>`;
+}
 VIEWS.perf=D=>{
   const rows=D.perAcc.filter(p=>p.value||p.inv);
   const maxAbs=Math.max(1,...rows.map(p=>Math.abs(p.pv)));
   return `<div class="grid g4">
     <div class="card kpi"><h3>Plus-value totale</h3><div class="v ${cls(D.pv)}">${seur(D.pv)}</div><div class="s">${spct(D.invested>0?D.pv/D.invested:NaN)} sur ${eur(D.invested)} versés</div></div>
-    <div class="card kpi"><h3>Gain employeur</h3><div class="v pos">${seur(D.abondTot)}</div><div class="s">participation + intéressement + abondement</div></div>
+    <div class="card kpi"><h3>Gain employeur</h3><div class="v pos">${seur(D.abondTot)}</div><div class="s">participation + intéressement + abondement${D.abondEst?' (en partie estimé)':''}${D.abondTodo?' · hors actions offertes, à confirmer':''}</div></div>
     <div class="card kpi"><h3>Meilleure ligne</h3>${(()=>{const b=[...rows].filter(p=>isFinite(p.pvPct)).sort((a,b)=>b.pvPct-a.pvPct)[0];return b?`<div class="v ${cls(b.pv)}">${spct(b.pvPct)}</div><div class="s">${esc(b.a.name)}</div>`:'<div class="v">—</div>'})()}</div>
     <div class="card kpi"><h3>Effet marché ${D.year}</h3>${(()=>{const a=D.annual.find(x=>x.y===D.year);return a?`<div class="v ${cls(a.market)}">${seur(a.market)}</div><div class="s">variation hors versements</div>`:'<div class="v">—</div>'})()}</div>
   </div>
   <div class="card" style="margin-top:16px"><h3>Performance par placement <span class="r hint">rendement simple = (valeur − capital versé) / capital versé</span></h3><div class="tbl"><table>
     <tr><th>Placement</th><th>Capital versé</th><th>Valeur</th><th>Plus-value</th><th>Perf.</th><th style="width:30%"></th><th>Variation du mois</th></tr>
     ${rows.map(p=>`<tr><td><span class="dot" style="background:${p.a.color}"></span>${esc(p.a.name)}</td><td>${eur(p.inv)}</td><td><b>${eur(p.value)}</b></td>
-      <td class="${cls(p.pv)}">${seur(p.pv)}</td><td class="${cls(p.pv)}">${spct(p.pvPct)}</td>
+      <td class="${cls(p.pv)}">${seur(p.pv)}</td><td class="${cls(p.pv)}">${spct(p.pvPct)}${p.a.rate>0?`<div class="hint">taux ${taux(p.a.rate)}/an</div>`:''}</td>
       <td><div style="display:flex;height:8px"><div style="flex:1;display:flex;justify-content:flex-end">${p.pv<0?`<div style="width:${Math.abs(p.pv)/maxAbs*100}%;background:var(--bad);border-radius:4px 0 0 4px"></div>`:''}</div><div style="width:1px;background:#5b6b80"></div><div style="flex:1">${p.pv>0?`<div style="width:${p.pv/maxAbs*100}%;height:100%;background:var(--good);border-radius:0 4px 4px 0"></div>`:''}</div></div></td>
       <td class="${cls(p.delta||0)}">${p.delta==null?'—':seur(p.delta)}</td></tr>`).join('')}
     <tr><td><b>Total</b></td><td><b>${eur(D.invested)}</b></td><td><b>${eur(D.total)}</b></td><td class="${cls(D.pv)}"><b>${seur(D.pv)}</b></td><td class="${cls(D.pv)}"><b>${spct(D.invested>0?D.pv/D.invested:NaN)}</b></td><td></td><td></td></tr>
   </table></div></div>
+  ${livretsCard(D)}
   ${(()=>{const t=trackRecord(D);return `<div class="card" id="track" style="margin-top:16px"><h3>Performance réelle du patrimoine <span class="r hint">sans l'effet de tes versements</span></h3>${t?`<div class="grid g3">
     <div class="kpi"><div class="v ${cls(t.twr*100)}">${spct(t.twr)}</div><div class="s">sur ${t.n} mois</div></div>
     <div class="kpi"><div class="v">${t.ann==null?'—':spct(t.ann)}</div><div class="s">${t.ann==null?'par an : disponible après 12 mois de relevés':'par an en moyenne'}</div></div>
@@ -690,7 +760,7 @@ VIEWS.perf=D=>{
 VIEWS.epargne=D=>{
   const st=S.settings;
   const first=D.months[0]||D.lastM; const n=mDiff(first,D.lastM)+1; const ms=[...Array(n)].map((_,i)=>mAdd(first,i)).slice(-24);
-  const accs=D.accs.filter(a=>S.flows.some(f=>f.account===a.id&&f.type==='versement'));
+  const accs=D.accs.filter(a=>S.flows.some(f=>(a.ids||[a.id]).includes(f.account)&&f.type==='versement'));
   const series=accs.map(a=>({name:a.name,color:a.color,values:ms.map(m=>D.flowSum(f=>f.month===m&&f.account===a.id&&f.type==='versement'))}));
   series.push({name:'Abondement employeur',color:'#99f6e4',values:ms.map(m=>D.flowSum(f=>f.month===m&&f.type==='abondement'))});
   const inc=incomeOf(st), rate=inc>0?D.avgEffort/inc:NaN;
@@ -712,7 +782,7 @@ VIEWS.strategie=D=>{
   const status=D.strat===0?'<span class="pill">Pas encore de données</span>':Math.abs(drift)<=st.tolerance?'<span class="pill good">Dans la cible</span>':Math.abs(drift)<=st.tolerance*2?'<span class="pill warn">Écart modéré</span>':'<span class="pill bad">À rééquilibrer</span>';
   const tgt=cushionOf(st), cov=st.monthlyExpenses>0?D.precaution/st.monthlyExpenses:0;
   const caps=D.perAcc.filter(p=>p.a.cap>0);
-  const peg=D.perAcc.filter(p=>p.a.cat==='salariale').reduce((s,p)=>s+p.value,0);
+  const peg=D.perAcc.filter(p=>p.a.cat==='salariale').reduce((s,p)=>s+p.value,0), ret=D.perAcc.filter(p=>p.a.retraite).reduce((s,p)=>s+p.value,0);   // l'épargne retraite ne se débloque pas avec le PEG
   return `<div class="grid g2">
     <div class="card"><h3>Allocation long terme ETF / Bitcoin ${status}</h3>
       <div class="alloc-row"><span>ETF</span><div class="track"><div class="fill" style="width:${a}%;background:#a78bfa"></div><div class="tgt" style="left:${t.etf}%" title="Cible"></div></div><b>${a.toFixed(1).replace('.',',')} % <span class="mut">/ ${t.etf}</span></b></div>
@@ -735,8 +805,9 @@ VIEWS.strategie=D=>{
       <h3 style="margin-top:22px">Concentration employeur</h3>
       <p style="margin:0">Épargne salariale : <b>${eur(peg)}</b> soit <b>${pct(D.total?peg/D.total:0,0)}</b> du patrimoine.</p>
       ${(st.pegUnlocks||[]).length?`<h3 style="margin-top:22px">Déblocage de l'épargne salariale</h3>
-      ${st.pegUnlocks.map(u=>{const d=new Date(u.date),days=Math.ceil((d-Date.now())/864e5),y=Math.floor(days/365),m=Math.round((days%365)/30.4),est=st.pegUnlocksRef?u.amount*peg/st.pegUnlocksRef:u.amount;
-        return `<div class="mile"><span><b>${d.toLocaleDateString('fr-FR')}</b> <span class="hint">· dans ${y>0?y+' an'+(y>1?'s':'')+' ':''}${m} mois</span></span><span>${eur(est)} <span class="hint">(${eur(u.amount)} chez Amundi)</span></span></div>`;}).join('')}
+      ${st.pegUnlocks.map(u=>{const d=new Date(u.date),days=Math.ceil((d-Date.now())/864e5),est=st.pegUnlocksRef?u.amount*(peg-ret)/st.pegUnlocksRef:u.amount;
+        return `<div class="mile"><span><b>${d.toLocaleDateString('fr-FR')}</b> <span class="hint">· ${inTime(days)}</span></span><span>${eur(est)} <span class="hint">(${eur(u.amount)} chez Amundi)</span></span></div>`;}).join('')}
+      ${ret>0?`<div class="mile"><span><b>À la retraite</b></span><span>${eur(ret)}</span></div>`:''}
       <p class="hint">Montants Amundi à la dernière valeur connue, réestimés avec la valeur actuelle du PEG. Déblocage anticipé possible dans les cas prévus par la loi (achat de la résidence principale, mariage/PACS, naissance…).</p>`:''}
     </div>
   </div>
@@ -748,7 +819,7 @@ VIEWS.strategie=D=>{
     return `<div class="grid g2" id="planCards" style="margin-top:16px">
     <div class="card"><h3>Mon plan mensuel <span class="r hint">${mLabel(cm,true)}</span></h3>
       <div class="row"><label class="field">Montant investi par mois (€)<input data-set="projContribution" inputmode="decimal" value="${M||''}"></label></div>
-      ${line('PEA MSCI World','#a78bfa',mE,done('etf'),px?`≈ ${Math.floor(mE/px)} parts`:'')}
+      ${line('PEA','#a78bfa',mE,done('etf'),px?`≈ ${Math.floor(mE/px)} parts`:'')}
       ${line('Bitcoin','#f7931a',mB,done('btc'),LIVE.price?`≈ ${(mB/LIVE.price).toFixed(5).replace('.',',')} BTC`:'')}
       <p class="hint">Rempli par la colonne « Versé ce mois » du relevé.</p>
       ${inc>0?`<div class="ins" style="--k:${left<exp?'var(--warn)':'var(--good)'}"><span class="ic">${left<exp?'⚠':'✓'}</span><span>Revenus ${eur(inc)} − ${eur(M)} investis = <b>${eur(left)}</b> pour vivre, pour ${eur(exp)} de dépenses renseignées.${left<exp?` Il manque <b>${eur(exp-left)}</b> par mois : l'un des deux montants est à revoir.`:''}</span></div>`:''}
@@ -758,7 +829,7 @@ VIEWS.strategie=D=>{
       <div class="mile" style="margin-top:12px"><span>Matelas à garder</span><b>${eur(tgt)}${exp>0?` · ${(tgt/exp).toFixed(1).replace('.',',')} mois`:''}</b></div>
       <div class="mile"><span>Épargne de précaution aujourd'hui</span><b>${eur(lb)}</b></div>
       <div class="mile"><span>${over>=0?'Au-dessus du matelas':'Manque pour le matelas'}</span><b class="${over>=0?'pos':'neg'}">${eur(Math.abs(over))}</b></div>
-      ${plan>0?`<div class="mile"><span>Épargne de précaution si l'achat prévu (${eur(plan)}) en sort</span><b class="${after<tgt?'neg':'pos'}">${eur(after)}${exp>0?` · ${(after/exp).toFixed(1).replace('.',',')} mois`:''}</b></div>`:''}
+      ${plan>0?`<div class="mile"><span>Épargne de précaution si l'achat prévu (${eur(plan)}) en sort</span><b class="${after<tgt?'neg':'pos'}">${eur(after)}${exp>0?` · ${(after/exp).toFixed(1).replace('.',',')} mois`:''}</b></div>${px?`<p class="hint" style="margin-bottom:8px">Quand le transfert sera terminé et l'achat fait :</p><button class="btn small" data-act="doPlan" data-id="${esc(pea.id)}">J'ai acheté</button>`:''}`:''}
       <p class="hint">Seule l'épargne de précaution retenue pour le matelas est comptée.</p>
     </div></div>`;})()}
   ${(()=>{const x=exposure(D), T=D.total||1, vol=volOf(x), it=Object.entries(x).filter(([,v])=>v>0).sort((a,b)=>b[1]-a[1]).map(([k,v])=>({label:RISK[k].n,value:v,color:RISK[k].c}));
@@ -769,19 +840,19 @@ VIEWS.strategie=D=>{
       ${STRESS.map(([n,sh])=>{const l=stressLoss(x,sh);return `<div style="margin:12px 0"><div style="display:flex;justify-content:space-between;gap:8px"><span>${n}</span><span><b class="${cls(l)}">${seur(l)}</b> <span class="mut">(${spct(l/T)})</span></span></div><div class="bar"><div style="width:${Math.min(100,-l/T*100)}%;background:var(--bad)"></div></div><div class="hint">Il resterait ${eur(D.total+l)} · ${Object.entries(sh).filter(([k])=>x[k]>0).map(([k,v])=>RISK[k].n.toLowerCase().replace('bitcoin','Bitcoin')+' '+v+' %').join(', ')}</div></div>`;}).join('')}
       <p class="hint">Scénarios fictifs avec des baisses arrondies : ils montrent ta sensibilité, pas ce qui va arriver.</p></div></div>`;})()}
   <div class="card" style="margin-top:16px"><h3>Calendrier de mes échéances</h3>
-    <div class="timeline">${upcoming(st).map(d=>{const peg=D.perAcc.filter(p=>p.a.cat==='salariale').reduce((t,p)=>t+p.value,0);const amt=d.kind==='peg'?(st.pegUnlocksRef?d.amount*peg/st.pegUnlocksRef:d.amount):d.kind==='lj'?(D.perAcc.find(p=>p.a.id==='lj')?.value||0):null;
+    <div class="timeline">${upcoming(st).map(d=>{const peg=D.perAcc.filter(p=>p.a.cat==='salariale'&&!p.a.retraite).reduce((t,p)=>t+p.value,0);const amt=d.kind==='peg'?(st.pegUnlocksRef?d.amount*peg/st.pegUnlocksRef:d.amount):d.kind==='lj'?(D.perAcc.find(p=>p.a.id==='lj')?.value||0):null;
       const col=d.kind==='pea'?'#a78bfa':d.kind==='lj'?'#7dd3fc':'#2dd4bf';
       return `<div class="tl" style="--c:${col}"><div class="tl-d"><b>${new Date(d.date).toLocaleDateString('fr-FR',{day:'2-digit',month:'short',year:'numeric'})}</b><span class="${d.days<180&&d.days>0?'pill warn':'pill'}">${inTime(d.days)}</span></div><div><b>${esc(d.label)}</b>${amt!=null?` · ${eur(amt)}`:''}<div class="hint">${esc(d.info||'')}</div></div></div>`;}).join('')}</div>
   </div>
   ${(()=>{const M=monteCarlo(D), last=M.Y;return `<div class="card" id="projCard" style="margin-top:16px"><h3>Projection long terme <span class="r hint">2 000 simulations, indicatif</span></h3>
     <div class="row">
       <label class="field">Versement mensuel (€)<input data-set="projContribution" inputmode="decimal" value="${M.c}"></label>
-      <label class="field">Rendement annuel moyen (%)<input data-set="projReturn" inputmode="decimal" value="${st.projReturn}"></label>
+      <label class="field">Rendement des placements, hors livrets (%/an)<input data-set="projReturn" inputmode="decimal" value="${st.projReturn}"></label>
       <label class="field">Inflation (%/an)<input data-set="projInflation" inputmode="decimal" value="${st.projInflation}"></label>
       <label class="field">Horizon (années)<input data-set="projYears" inputmode="decimal" value="${st.projYears}"></label>
     </div>
     <div class="grid g3 projg" style="margin-top:14px">
-      <div>${chart('c-proj',el=>fanChart(el,M))}<p class="hint">Zone bleue : 8 simulations sur 10. Trait bleu : médiane. Pointillés : patrimoine actuel + versements. Amplitude tirée de ta répartition actuelle (± ${M.vol.toFixed(0)} %/an), supposée constante ; hors impôts et frais.</p></div>
+      <div>${chart('c-proj',el=>fanChart(el,M))}<p class="hint">Zone bleue : 8 simulations sur 10. Trait bleu : médiane. Pointillés : patrimoine actuel + versements. Épargne sans risque (${eur(M.surT)}) à son taux actuel : ${M.rs.toFixed(2).replace('.',',')} % par an. Le reste et tes versements : ${String(M.r).replace('.',',')} % par an en moyenne, avec une amplitude de ± ${M.vol.toFixed(0)} %. Hors impôts et frais.</p></div>
       <div><div class="mile"><span>Médiane dans ${last} ans</span><b>${eur(M.p50[last])}</b></div>
         <div class="mile"><span>En euros d'aujourd'hui</span><b>${eur(M.real(M.p50[last]))}</b></div>
         <div class="mile"><span>Cas défavorable / favorable</span><b>${fmtK(M.p10[last])} / ${fmtK(M.p90[last])}</b></div>
@@ -802,7 +873,7 @@ VIEWS.data=D=>{
   const st=S.settings;
   const opt=(o,v)=>Object.entries(o).map(([k,l])=>`<option value="${k}" ${k===v?'selected':''}>${l}</option>`).join('');
   return `<div class="card"><h3>Mes placements <span class="r"><button class="btn small" data-act="addAcc">＋ Ajouter un placement</button></span></h3><div class="tbl"><table>
-    <tr><th>Nom</th><th>Établissement</th><th>Nature</th><th>Stratégie</th><th>Couleur</th><th title="Total versé avant le premier relevé">Capital versé avant suivi</th><th>Plafond</th><th title="Nombre d'unités détenues (BTC, parts d'ETF)">Quantité</th><th title="Cours d'une part (ETF)">Cours (€)</th><th>Cotation</th><th>Abond.</th><th>Note</th><th>Clôturé</th><th></th></tr>
+    <tr><th>Nom</th><th>Établissement</th><th>Nature</th><th>Stratégie</th><th>Couleur</th><th title="Total versé avant le premier relevé">Capital versé avant suivi</th><th>Plafond</th><th title="Taux net par an (livrets)">Taux (%)</th><th title="Nombre d'unités détenues (BTC, parts d'ETF)">Quantité</th><th title="Cours d'une part (ETF)">Cours (€)</th><th>Cotation</th><th>Abond.</th><th>Note</th><th>Clôturé</th><th></th></tr>
     ${S.accounts.map((a,i)=>`<tr>
       <td><input class="txt" data-bind="accounts.${i}.name" value="${esc(a.name)}"></td>
       <td><input class="txt" data-bind="accounts.${i}.platform" value="${esc(a.platform)}"></td>
@@ -811,6 +882,7 @@ VIEWS.data=D=>{
       <td><input type="color" data-bind="accounts.${i}.color" value="${a.color}"></td>
       <td><input data-num data-bind="accounts.${i}.initialInvested" value="${a.initialInvested}"></td>
       <td><input data-num data-bind="accounts.${i}.cap" value="${a.cap||''}" placeholder="—" style="width:90px"></td>
+      <td><input data-num data-bind="accounts.${i}.rate" value="${a.rate||''}" placeholder="—" style="width:70px"></td>
       <td><input data-num data-bind="accounts.${i}.quantity" value="${a.quantity||''}" placeholder="—" style="width:110px"></td>
       <td>${a.live==='etf'?`<input data-num data-bind="accounts.${i}.price" value="${a.price||''}" style="width:80px">`:'<span class="mut">—</span>'}</td>
       <td><select data-bind="accounts.${i}.live">${opt({'':'Manuelle',bitcoin:'BTC/EUR auto',etf:'ETF : parts × cours'},a.live||'')}</select></td>
@@ -878,20 +950,26 @@ VIEWS.data=D=>{
 
 /* ===================== Relevé mensuel ===================== */
 const dlg=$('#dlg');
+let PLAN=null;                                                 // achat prévu en cours de saisie : {id,cash,f,src,base}
+const r2=x=>Math.round(x*100)/100;
+const updIn=(u,id)=>[...$('#updTable').querySelectorAll(`[data-u=${u}]`)].find(i=>i.dataset.id===id);
+const moisPasse=m=>S.snapshots.some(s=>s.month>m&&s.month<=curMonth());   // un relevé plus récent existe
 function openUpdate(month){
+  PLAN=null;
   month=month||curMonth(); $('#updMonth').value=month; $('#updHint').innerHTML='';
+  const passe=moisPasse(month); if(passe) $('#updHint').textContent='Mois passé : saisis seulement les valeurs et les versements de ce mois-là. Tes quantités, parts et cours actuels ne changent pas.';
   const snap=S.snapshots.find(s=>s.month===month);
   const ref=snap||[...S.snapshots].filter(s=>s.month<month).pop()||S.snapshots.at(-1);
   const accs=S.accounts.filter(a=>!a.archived);
   const sum=(id,t)=>S.flows.filter(f=>f.month===month&&f.account===id&&f.type===t).reduce((s,f)=>s+f.amount,0);
   $('#updTable').innerHTML=`<tr><th>Placement</th><th>Valeur</th><th>Versé ce mois</th><th>Abondement</th></tr>`+accs.map(a=>`<tr>
     <td><span class="dot" style="background:${a.color}"></span><b>${esc(a.name)}</b><div class="hint">${ref&&!snap?'précédent : '+eur(ref.values[a.id]||0):esc(a.platform)}</div></td>
-    <td><input data-u="v" data-id="${a.id}" inputmode="decimal" value="${a.live==='bitcoin'&&LIVE.price&&a.quantity&&month===curMonth()?Math.round(a.quantity*LIVE.price*100)/100:snap?(snap.values[a.id]??''):(ref?.values[a.id]??'')}">${a.live?`<div class="hint" style="margin-top:4px">${a.live==='etf'?'Parts':'Quantité'} <input data-u="q" data-id="${a.id}" inputmode="decimal" value="${a.quantity||''}" style="width:90px;padding:3px 6px"></div>`:''}${a.live==='etf'?`<div class="hint" style="margin-top:4px">Cours <input data-u="p" data-id="${a.id}" inputmode="decimal" value="${a.price||''}" style="width:90px;padding:3px 6px"> €</div>`:''}</td>
+    <td><input data-u="v" data-id="${a.id}" inputmode="decimal" value="${a.live==='bitcoin'&&LIVE.price&&a.quantity&&month===curMonth()?Math.round(a.quantity*LIVE.price*100)/100:snap?(snap.values[a.id]??''):(ref?.values[a.id]??'')}">${a.live&&!passe?`<div class="hint" style="margin-top:4px">${a.live==='etf'?'Parts':'Quantité'} <input data-u="q" data-id="${a.id}" inputmode="decimal" value="${a.quantity||''}" style="width:90px;padding:3px 6px"></div>`:''}${a.live==='etf'&&!passe?`<div class="hint" style="margin-top:4px">Cours <input data-u="p" data-id="${a.id}" inputmode="decimal" value="${a.price||''}" style="width:90px;padding:3px 6px"> €</div>`:''}</td>
     <td><input data-u="f" data-id="${a.id}" inputmode="decimal" value="${sum(a.id,'versement')||''}" placeholder="0"></td>
     <td>${a.abondement?`<input data-u="a" data-id="${a.id}" inputmode="decimal" value="${sum(a.id,'abondement')||''}" placeholder="0">`:''}</td></tr>
-    ${a.live==='peg'&&Array.isArray(a.funds)?a.funds.map((f,k)=>`<tr><td style="padding-left:26px" class="hint">${esc(f.name)}</td><td colspan="3"><span class="hint">Parts</span> <input data-u="fp" data-id="${a.id}" data-k="${k}" inputmode="decimal" value="${f.parts}" style="width:90px;padding:3px 6px"> <span class="hint">Valeur de part</span> <input data-u="fv" data-id="${a.id}" data-k="${k}" inputmode="decimal" value="${Math.round(fundVL(f)*10000)/10000}" style="width:90px;padding:3px 6px"> <span class="hint">€</span>${f.mode==='money'?'':` <span class="hint">au</span> <input data-u="fd" data-id="${a.id}" data-k="${k}" type="date" value="${f.vlDate||''}" style="width:130px;padding:3px 6px">`}${/^https:\/\/funds\.amundi-ee\.com\//.test(f.url||'')?` <a class="hint" href="${esc(f.url)}" target="_blank" rel="noopener">fiche Amundi ↗</a>`:''}</td></tr>`).join(''):''}`).join('');
+    ${!passe&&a.live==='peg'&&Array.isArray(a.funds)?a.funds.map((f,k)=>`<tr><td style="padding-left:26px" class="hint">${esc(f.name)}</td><td colspan="3"><span class="hint">Parts</span> <input data-u="fp" data-id="${a.id}" data-k="${k}" inputmode="decimal" value="${f.parts}" style="width:90px;padding:3px 6px"> <span class="hint">Valeur de part</span> <input data-u="fv" data-id="${a.id}" data-k="${k}" inputmode="decimal" value="${Math.round(fundVL(f)*10000)/10000}" style="width:90px;padding:3px 6px"> <span class="hint">€</span>${f.mode==='money'?'':` <span class="hint">au</span> <input data-u="fd" data-id="${a.id}" data-k="${k}" type="date" value="${f.vlDate||''}" style="width:130px;padding:3px 6px">`}${/^https:\/\/funds\.amundi-ee\.com\//.test(f.url||'')?` <a class="hint" href="${esc(f.url)}" target="_blank" rel="noopener">fiche Amundi ↗</a>`:''}</td></tr>`).join(''):''}`).join('');
   $('#dlg .dlg-h h2').textContent=snap?'Modifier le relevé':'Nouveau relevé';
-  updTotal(); if(!dlg.open) dlg.showModal();
+  nommer($('#updTable')); updTotal(); if(!dlg.open) dlg.showModal();
   const ut=$('#updTable'); label(ut,true);
   [...ut.rows].slice(1).forEach(r=>{if(r.querySelector('[data-u=fp]')){r.classList.add('fund');r.querySelectorAll('td[colspan]>.hint').forEach(x=>{if(x.textContent.trim()==='€') x.classList.add('unit');});} else {r.cells[1]?.classList.add('v');if(r.nextElementSibling?.querySelector('[data-u=fp]')) r.classList.add('peg');}});
 }
@@ -902,8 +980,33 @@ function updTotal(){
   const prev=[...S.snapshots].filter(s=>s.month<m).pop();
   if(prev){const pt=S.accounts.reduce((s,a)=>s+(+prev.values[a.id]||0),0);$('#updDelta').innerHTML=`<span class="${cls(t-pt)}">${seur(t-pt)}</span> vs ${mLabel(prev.month)}`;} else $('#updDelta').textContent='';
 }
+// Répercute l'achat : versement sur le placement, retrait du même montant sur le livret choisi
+function planSync(versementSaisi){
+  if(!PLAN) return; const v=updIn('v',PLAN.id), f=updIn('f',PLAN.id);
+  if(!versementSaisi) f.value=r2(PLAN.f+Math.max(0,num(v.value)-PLAN.cash))||'';
+  const d=r2(num(f.value)-PLAN.f), b=PLAN.base.find(x=>x.id===PLAN.src);
+  if(b){updIn('v',b.id).value=r2(b.v-d);updIn('f',b.id).value=r2(b.f-d)||'';}
+  updTotal();
+}
+function planSource(id){
+  const b=PLAN.base.find(x=>x.id===PLAN.src); if(b){updIn('v',b.id).value=b.v;updIn('f',b.id).value=b.f||'';}
+  PLAN.src=id; planSync(true);
+}
+// Un livret ne perd jamais d'argent tout seul : une baisse sans retrait noté fausserait les plus-values
+function retraitsOublies(m){
+  const snap=S.snapshots.find(s=>s.month===m), ref=snap||[...S.snapshots].filter(s=>s.month<m).pop(); if(!ref) return;
+  S.accounts.filter(a=>a.cat==='precaution'&&!a.archived&&ref.values[a.id]!=null).forEach(a=>{
+    const v=updIn('v',a.id), f=updIn('f',a.id); if(!v||!f) return;
+    const deja=snap?S.flows.filter(x=>x.month===m&&x.account===a.id&&x.type==='versement').reduce((t,x)=>t+(+x.amount||0),0):0;
+    const manque=r2(+ref.values[a.id]+num(f.value)-deja-num(v.value));
+    if(manque>0.5&&confirm(`« ${a.name} » baisse de ${EUR2.format(manque)} sans retrait noté.\n\nOK : noter ce retrait (tes plus-values restent justes).\nAnnuler : enregistrer tel quel.`)) f.value=r2(num(f.value)-manque);
+  });
+}
 function saveUpdate(){
   const m=$('#updMonth').value; if(!m) return alert('Choisis un mois.');
+  const faux=[...$('#updTable').querySelectorAll('input[data-u]:not([type=date])')].find(i=>isNaN(lireNombre(i.value)));
+  if(faux){$('#updHint').textContent=`« ${faux.value} » n'est pas un nombre : corrige ce champ, rien n'a été enregistré.`;faux.focus();return;}
+  retraitsOublies(m);
   let snap=S.snapshots.find(s=>s.month===m);
   if(!snap){snap={month:m,values:{}};S.snapshots.push(snap);}
   const ids=[];
@@ -940,9 +1043,11 @@ document.addEventListener('click',e=>{
     case 'refreshLive': fetchPrice(); break;
     case 'doPlan': {const a=S.accounts.find(x=>x.id===b.dataset.id); if(!a) break; const n=Math.floor(a.plannedAmount/a.price), amt=Math.round(n*a.price*100)/100;
       openUpdate(curMonth());
-      const q=$(`#updTable [data-u=q][data-id="${a.id}"]`), v=$(`#updTable [data-u=v][data-id="${a.id}"]`), f=$(`#updTable [data-u=f][data-id="${a.id}"]`);
-      const cash=v?num(v.value):0; if(q) q.value=n; if(v) v.value=amt; if(f) f.value=Math.round(Math.max(0,amt-cash)*100)/100; updTotal();
-      $('#updHint').innerHTML=`Vérifie le <b>nombre de parts</b>, le <b>cours</b> et le <b>montant versé</b> réels de ton achat, puis enregistre. Si l'argent vient d'un livret, baisse aussi la valeur du livret.`;
+      const q=updIn('q',a.id), v=updIn('v',a.id), f=updIn('f',a.id); if(!q||!v||!f) break;
+      const besoin=Math.max(0,amt-num(v.value)), base=S.accounts.filter(x=>x.cat==='precaution'&&!x.archived).map(x=>({id:x.id,name:x.name,v:num(updIn('v',x.id).value),f:num(updIn('f',x.id).value)}));
+      const src=S.accounts.filter(x=>x.cat==='precaution'&&!x.archived&&x.cushion!==false).map(x=>base.find(y=>y.id===x.id)).filter(x=>x.v>=besoin).sort((x,y)=>y.v-x.v)[0];
+      PLAN={id:a.id,cash:num(v.value),f:num(f.value),src:src?src.id:'',base}; q.value=n; v.value=amt; planSync();
+      $('#updHint').innerHTML=`<label class="field" style="max-width:320px;margin-bottom:8px">Argent pris sur<select id="planSrc">${base.map(x=>`<option value="${esc(x.id)}" ${x.id===PLAN.src?'selected':''}>${esc(x.name)}</option>`).join('')}<option value="" ${PLAN.src?'':'selected'}>Ailleurs (salaire, compte courant…)</option></select></label>Le retrait est noté tout seul sur le livret choisi. Vérifie le <b>nombre de parts</b>, le <b>cours</b> et le <b>montant versé</b> réels de ton achat, puis enregistre.`;
       break;}
     case 'testEtf': {const el=$('#etfStatus'); if(!apiKey()){if(el) el.innerHTML='<span class="neg">Colle d\'abord ta clé API.</span>';break;} if(el) el.innerHTML='<span class="mut">Interrogation du fournisseur…</span>'; refreshQuotes(true); break;}
     case 'closeDlg': dlg.close(); break;
@@ -953,7 +1058,9 @@ document.addEventListener('click',e=>{
     case 'exportCsv': {const D=calc();const head=['Mois',...S.accounts.map(a=>a.name),'Total','Capital versé','Plus-value'];const lines=[head,...D.snaps.map((s,k)=>[s.month,...S.accounts.map(a=>D.val(s,a.id)),D.totals[k],D.rows[k].invested,D.totals[k]-D.rows[k].invested])].map(r=>r.map(c=>typeof c==='number'?String(Math.round(c*100)/100).replace('.',','):'"'+String(c).replace(/"/g,'""')+'"').join(';')).join('\n');
       shareFile(`patrimoine-historique-${new Date().toISOString().slice(0,10)}.csv`,'\ufeff'+lines,'text/csv');break;}
     case 'import': $('#importFile').click(); break;
-    case 'reset': if(confirm('Effacer toutes les données de ce navigateur et repartir de zéro ? (Pense à exporter avant.)')){S=defaultState();save();render();} break;
+    case 'alerteOk': ALERTE=''; render(); break;
+    case 'illisible': {const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([localStorage.getItem(KEY+'.illisible')||''],{type:'text/plain'}));a.download='patrimoine-illisible.txt';a.click();break;}
+    case 'reset': if(confirm('Effacer toutes les données de ce navigateur et repartir de zéro ? (Pense à exporter avant.)')){ALERTE='';S=EMBED?normalize(JSON.parse(JSON.stringify(EMBED))):defaultState();runPatches(S);applyLive();save();render();} break;
     case 'addAcc': S.accounts.push({id:uid(),name:'Nouveau placement',platform:'',cat:'autre',bucket:'',color:'#94a3b8',initialInvested:0,cap:0,note:'',abondement:false,archived:false});if(b.dataset.go) tab=b.dataset.go;if(!S.snapshots.length) S.snapshots.push({month:curMonth(),values:{}});save();render();break;
     case 'delAcc': {const a=S.accounts[i];if(confirm(`Supprimer « ${a.name} » et tout son historique ? Pour un compte fermé, préfère cocher « Clôturé ».`)){S.accounts.splice(i,1);S.flows=S.flows.filter(f=>f.account!==a.id);S.snapshots.forEach(s=>delete s.values[a.id]);save();render();}break;}
     case 'delSnap': if(confirm(`Supprimer le relevé de ${mLabel(S.snapshots[i].month,true)} ?`)){S.snapshots.splice(i,1);save();render();}break;
@@ -963,22 +1070,46 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('change',e=>{
   const el=e.target;
-  if(el.dataset.bind){const v=el.type==='checkbox'?el.checked:('num' in el.dataset?num(el.value):el.value);setPath(S,el.dataset.bind,v);if(/\.price$/.test(el.dataset.bind)) setPath(S,el.dataset.bind.replace(/price$/,'priceDate'),new Date().toISOString().slice(0,10));applyLive();save();render();}
+  if(('num' in el.dataset||el.dataset.set)&&isNaN(lireNombre(el.value))){alert(`« ${el.value} » n'est pas un nombre : l'ancienne valeur est conservée.`);render();return;}
+  if(el.dataset.bind){const v=el.type==='checkbox'?el.checked:('num' in el.dataset?num(el.value):el.value);setPath(S,el.dataset.bind,v);if(/\.price$/.test(el.dataset.bind)) setPath(S,el.dataset.bind.replace(/price$/,'priceDate'),new Date().toISOString().slice(0,10));applyLive();save();setTimeout(render);}
   else if(el.dataset.key){localStorage.setItem('patrimoine.'+el.dataset.key,el.value.trim());ETF.status='';ETF.msg='';const st=$('#etfStatus');if(st) st.innerHTML=etfStatusHtml();}
-  else if(el.dataset.set){setPath(S.settings,el.dataset.set,num(el.value));save();render();}
+  else if(el.dataset.set){let v=num(el.value);const c=el.dataset.set; if(c==='targets.etf'||c==='targets.btc'){v=Math.max(0,Math.min(100,v));S.settings.targets[c==='targets.etf'?'btc':'etf']=r2(100-v);}   // les deux cibles font toujours 100 %
+    setPath(S.settings,c,v);save();setTimeout(render);}
+  else if(el.id==='planSrc'){if(PLAN) planSource(el.value);}
   else if(el.id==='updMonth'){openUpdate(el.value);}
-  else if(el.id==='importFile'&&el.files[0]){const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(!Array.isArray(d.accounts)||!Array.isArray(d.snapshots))throw 0;if(confirm(`Importer ${d.snapshots.length} relevés et ${d.accounts.length} placements ? Les données actuelles seront remplacées.`)){S=normalize(d);tab='overview';history.replaceState(null,'','#overview');save();render();scrollTo(0,0);fetchPrice();refreshQuotes();}}catch(_){alert('Fichier invalide.');}el.value='';};r.readAsText(el.files[0]);}
+  else if(el.id==='importFile'&&el.files[0]){const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(!Array.isArray(d.accounts)||!Array.isArray(d.snapshots))throw 0;if(confirm(`Importer ${d.snapshots.length} relevés et ${d.accounts.length} placements ? Les données actuelles seront remplacées.`)){ALERTE='';S=normalize(d);runPatches(S);applyLive();tab='overview';history.replaceState(null,'','#overview');save();render();scrollTo(0,0);fetchPrice();refreshQuotes();}}catch(_){alert('Fichier invalide.');}el.value='';};r.readAsText(el.files[0]);}
 });
 document.addEventListener('input',e=>{
   if(e.target.dataset.u==='fp'||e.target.dataset.u==='fv'){const id=e.target.dataset.id;let t=0;$('#updTable').querySelectorAll(`[data-u=fp][data-id="${id}"]`).forEach(i=>{const v=$(`#updTable [data-u=fv][data-id="${id}"][data-k="${i.dataset.k}"]`);t+=num(i.value)*num(v.value);});const v=$(`#updTable [data-u=v][data-id="${id}"]`);if(v) v.value=Math.round(t*100)/100;}
   if(e.target.dataset.u==='q'||e.target.dataset.u==='p'){const id=e.target.dataset.id,a=S.accounts.find(x=>x.id===id);if(a&&a.live==='etf'){const q=num($(`#updTable [data-u=q][data-id="${id}"]`).value),pr=num($(`#updTable [data-u=p][data-id="${id}"]`).value),v=$(`#updTable [data-u=v][data-id="${id}"]`);if(q>0&&pr>0) v.value=Math.round(q*pr*100)/100;}}
   if(e.target.dataset.u==='q'&&LIVE.price&&$('#updMonth').value===curMonth()&&S.accounts.find(x=>x.id===e.target.dataset.id)?.live==='bitcoin'){const v=$(`#updTable [data-u=v][data-id="${e.target.dataset.id}"]`);if(v) v.value=Math.round(num(e.target.value)*LIVE.price*100)/100;}
+  if(PLAN&&e.target.dataset.id===PLAN.id&&/^[vqpf]$/.test(e.target.dataset.u||'')) planSync(e.target.dataset.u==='f');
   if(e.target.closest('#updTable')) updTotal();
   if(e.target.id==='simAmt'){S.settings.simAmount=num(e.target.value);save();simRender();}
 });
 dlg.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT'){e.preventDefault();saveUpdate();}});
 let rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>charts.forEach(f=>f()),120);});
-const _render=render; render=function(){_render();simRender();renderLive();};
+// Le rafraîchissement garde la position dans les tableaux et l'élément actif au clavier
+const reperer=e=>{if(!e||e===document.body||!e.closest('#view,header')) return null; if(e.id) return {q:'#'+CSS.escape(e.id),i:0};
+  const q=e.tagName.toLowerCase()+[...e.attributes].filter(a=>a.name.startsWith('data-')&&a.name!=='data-l').map(a=>`[${a.name}="${CSS.escape(a.value)}"]`).join(''); return {q,i:[...document.querySelectorAll(q)].indexOf(e)};};
+// Noms lus par les lecteurs d'écran : colonne + ligne
+const nomme=(e,t)=>{if(e&&!e.getAttribute('aria-label')&&!e.labels?.length) e.setAttribute('aria-label',t.replace(/\s+/g,' ').trim());};
+function nommer(v){
+  v.querySelectorAll('.chart').forEach(e=>{e.setAttribute('role','img');nomme(e,'Graphique : '+(e.closest('.card')?.querySelector('h3')?.firstChild.textContent||''));});
+  (v.matches('table')?[v]:v.querySelectorAll('table')).forEach(t=>{const h=[...(t.rows[0]?.cells||[])].map(c=>c.textContent.trim());
+    [...t.rows].slice(1).forEach(r=>r.querySelectorAll('input,select,button').forEach(e=>{const i=e.closest('td').cellIndex,c=r.cells[0],l=c.querySelector('b')?.textContent||c.querySelector('input')?.value||c.textContent.trim(),u=e.dataset.u;
+      nomme(e,e.matches('button')?`Supprimer ${l}`:u==='fp'?`Parts ${l}`:u==='fv'?`Valeur de part ${l}`:u==='fd'?`Date de la valeur ${l}`:u==='q'?`Parts ou quantité ${l}`:u==='p'?`Cours ${l}`:`${h[i]||''} ${i?l:''}`);}));});
+  document.querySelectorAll('nav [data-tab]').forEach(b=>b.dataset.tab===tab?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
+}
+let vueTab=null;
+const _render=render; render=function(){
+  const meme=vueTab===tab, pos=meme?[...document.querySelectorAll('#view .tbl')].map(t=>t.scrollLeft):[], k=reperer(document.activeElement); vueTab=tab;
+  const a=document.activeElement, sel=k&&a.matches('input')?[a.selectionStart,a.selectionEnd]:null;
+  _render();simRender();renderLive();nommer($('#view'));
+  document.querySelectorAll('#view .tbl').forEach((t,i)=>{if(pos[i]) t.scrollLeft=pos[i];});
+  if(k&&document.activeElement===document.body) {const n=document.querySelectorAll(k.q)[k.i]; n?.focus({preventScroll:true}); if(n&&sel&&sel[0]!=null) try{n.setSelectionRange(...sel);}catch(_){}}
+};
+document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.id==='live'){e.preventDefault();fetchPrice();}});
 
 /* ===================== Cours en direct ===================== */
 const LIVE={price:null,open:null,at:null,src:null,err:null};
@@ -1051,14 +1182,14 @@ async function fetchEntreprise(force){
   const key=apiKey(); if(!key||apiProv()!=='av') return;
   const funds=S.accounts.filter(a=>a.live==='peg'&&!a.archived).flatMap(a=>a.funds||[]).filter(f=>f.mode==='air');
   const sym=funds.map(f=>f.sym).find(Boolean); if(!sym) return;
-  let q=JSON.parse(localStorage.getItem('patrimoine.airq')||'null');
+  let q=lireCache('patrimoine.airq'); if(q&&!q.o) q=null;                    // ancien cache : cours de clôture
   if(force||!q||Date.now()-(q.at||0)>12*3600e3){
     try{
       const j=await (await fetch(`https://www.alphavantage.co/query?function=TIME_SERIES_DAILY&symbol=${encodeURIComponent(sym)}&apikey=${encodeURIComponent(key)}`,{cache:'no-store'})).json();
       const ts=j['Time Series (Daily)']; if(!ts) throw new Error(j.Note||j.Information||'Cours de l\'entreprise indisponible');
-      const series={}; Object.entries(ts).forEach(([d,v])=>series[d]=+v['4. close']);
+      const series={}; Object.entries(ts).forEach(([d,v])=>series[d]=+(v['1. open']||v['4. close']));
       const last=Object.keys(series).sort().pop();
-      q={price:series[last],date:last,series,at:Date.now()};
+      q={price:series[last],date:last,series,o:1,at:Date.now()};
       localStorage.setItem('patrimoine.airq',JSON.stringify(q));
     }catch(e){console.warn(e);return;}
   }
@@ -1074,7 +1205,7 @@ async function fetchIdx(force){
   const key=apiKey(); if(!key||apiProv()!=='av') return;
   const funds=S.accounts.filter(a=>a.live==='peg'&&!a.archived).flatMap(a=>a.funds||[]).filter(f=>f.mode==='idx');
   if(!funds.length) return;
-  const q=JSON.parse(localStorage.getItem('patrimoine.idxq')||'null')||IDX_SEED;
+  const q=lireCache('patrimoine.idxq')||IDX_SEED;
   for(const [k,sym] of [['emu','SXR7.DEX'],['world','DCAM.PAR']]){         // chaque cours : au plus 1 requête toutes les 12 h (quota : 25 par jour)
     const c=q[k];
     if(!force&&(Date.now()-(c.at||0)<12*3600e3||Date.now()-(c.tried||0)<3*3600e3)) continue;
