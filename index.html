@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; manifest-src 'self'; script-src 'sha256-2+1IZt8ahxH5ICNhVK5Xy8kdmK/ATkJ+kczrvT4kmEw=' 'sha256-dnr5LdcCiBNukvagZgX1BuXDy7Ijjp3sqwff57kVJzo='; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://api.kraken.com https://api.coingecko.com https://www.alphavantage.co https://api.twelvedata.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; manifest-src 'self'; script-src 'sha256-2+1IZt8ahxH5ICNhVK5Xy8kdmK/ATkJ+kczrvT4kmEw=' 'sha256-Yg+hqK9UBLQ9KngPUmd7Ck97pRUPito8zh77Fu6eOQ8='; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://api.kraken.com https://api.coingecko.com https://www.alphavantage.co https://api.twelvedata.com; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#0b0f16">
@@ -354,7 +354,7 @@ const accFundsVal=a=>Math.round(a.funds.reduce((t,f)=>t+fundVal(f),0)*100)/100;
 /* Mises à jour de tes données : chacune est conditionnelle (elle ne s'applique que si elle manque),
    et elles sont vérifiées à CHAQUE ouverture. Ainsi, même si un ancien onglet réécrit de vieilles données,
    la prochaine ouverture remet tout d'aplomb. */
-const CODE_VERSION = 27;
+const CODE_VERSION = 28;
 const PATCHES = [];                       // aucune donnée personnelle dans cette version
 function upcoming(st){
   const list=[...(st.deadlines||[]).map(d=>({...d})),...(st.pegUnlocks||[]).map(u=>({date:u.date,kind:'peg',label:'Déblocage épargne salariale',amount:u.amount,info:'Montant disponible estimé avec la valeur actuelle du PEG.'}))];
@@ -747,9 +747,9 @@ VIEWS.perf=D=>{
     <div class="kpi"><div class="v">${t.ann==null?'—':spct(t.ann)}</div><div class="s">${t.ann==null?'par an : disponible après 12 mois de relevés':'par an en moyenne'}</div></div>
     <div class="kpi"><div class="v ${cls(t.dd*100)}">${t.dd<0?spct(t.dd):'0 %'}</div><div class="s">pire baisse depuis un sommet</div></div></div>`:'<div class="empty">Calculée à partir du 2ᵉ relevé mensuel.</div>'}</div>`;})()}
   ${D.accs.filter(a=>(a.trades||[]).length).map(a=>`<div class="card" id="trades" style="margin-top:16px"><h3>Mes achats ${esc(a.name)}</h3><div class="tbl"><table>
-    <tr><th>Date</th><th>Quantité</th><th>Prix d'achat</th><th>Montant</th><th>Valeur actuelle</th><th>Écart</th></tr>
-    ${a.trades.map(x=>{const c=x.qty*x.price,v=LIVE.price?x.qty*LIVE.price:null;return `<tr><td>${new Date(x.date).toLocaleDateString('fr-FR')}</td><td>${String(x.qty).replace('.',',')}</td><td>${EUR2.format(x.price)}</td><td>${EUR2.format(c)}</td><td>${v==null?'—':EUR2.format(v)}</td><td class="${v==null?'mut':cls(v-c)}">${v==null?'—':seur(v-c)+' ('+spct(v/c-1)+')'}</td></tr>`;}).join('')}
-  </table></div><p class="hint">Ordres Kraken. La plus-value officielle du dashboard reste calculée sur le coût de base Kraken et la quantité réellement détenue.</p></div>`).join('')}
+    <tr><th>Date</th><th>Quantité</th><th>Prix d'achat</th><th>Payé, frais compris</th><th>Valeur actuelle</th><th>Écart</th></tr>
+    ${a.trades.map(x=>{const c=+x.cost||x.qty*x.price,v=LIVE.price?x.qty*LIVE.price:null;return `<tr><td>${new Date(x.date).toLocaleDateString('fr-FR')}</td><td>${String(x.qty).replace('.',',')}</td><td>${EUR2.format(x.price)}</td><td>${EUR2.format(c)}</td><td>${v==null?'—':EUR2.format(v)}</td><td class="${v==null?'mut':cls(v-c)}">${v==null?'—':seur(v-c)+' ('+spct(v/c-1)+')'}</td></tr>`;}).join('')}
+  </table></div><p class="hint">Ordres Kraken, quantités reçues après frais. Le capital versé compte tout ce que tu as payé, frais compris.</p></div>`).join('')}
   <div class="grid g2" style="margin-top:16px">
     <div class="card"><h3>Plus-values latentes dans le temps</h3>
       ${chart('c-pv',el=>lineChart(el,{labels:D.months.map(m=>mLabel(m)),series:D.accs.filter(a=>a.bucket||a.cat!=='precaution').map(a=>({name:a.name,color:a.color,values:D.snaps.map(s=>D.val(s,a.id)-((a.initialInvested||0)+D.flowSum(f=>f.account===a.id&&f.month<=s.month)))}))}))}</div>
