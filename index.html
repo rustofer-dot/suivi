@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; manifest-src 'self'; script-src 'sha256-2+1IZt8ahxH5ICNhVK5Xy8kdmK/ATkJ+kczrvT4kmEw=' 'sha256-Yg+hqK9UBLQ9KngPUmd7Ck97pRUPito8zh77Fu6eOQ8='; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://api.kraken.com https://api.coingecko.com https://www.alphavantage.co https://api.twelvedata.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; manifest-src 'self'; script-src 'sha256-2+1IZt8ahxH5ICNhVK5Xy8kdmK/ATkJ+kczrvT4kmEw=' 'sha256-OKXesdBWiigWCEu8lnXxRCxBxb5TTMhrKXGLJeQE+YI='; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://api.kraken.com https://api.coingecko.com https://www.alphavantage.co https://api.twelvedata.com; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#0b0f16">
@@ -87,11 +87,18 @@ th{color:var(--muted);font-weight:500;font-size:12px}
 th:first-child,td:first-child{text-align:left}
 tr:last-child td{border-bottom:0}
 .tbl{overflow-x:auto}
-.acc-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
-.acc{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:14px;border-top:3px solid var(--c)}
-.acc .n{font-weight:600}
+.plc{flex:1;min-width:220px}
+.acc{border-top:1px solid var(--line)}.acc:first-child{border-top:0}
+.acc summary{display:flex;align-items:center;gap:8px;min-height:44px;padding:4px;cursor:pointer;list-style:none;border-radius:8px}
+.acc summary::-webkit-details-marker{display:none}
+.acc summary:hover{background:var(--panel2)}
+.acc summary:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.acc summary i{width:10px;height:10px;border-radius:3px;flex:none}
+.acc summary .m{margin-left:auto;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.acc summary::after{content:'';width:7px;height:7px;margin:0 4px;flex:none;border:solid var(--muted);border-width:0 2px 2px 0;transform:rotate(-45deg);transition:transform .15s}
+.acc[open] summary::after{transform:rotate(45deg)}
+.acc .more{padding:2px 4px 14px 22px}
 .acc .p{color:var(--muted);font-size:12px}
-.acc .v{font-size:20px;font-weight:700;margin:8px 0 2px}
 .acc .note{margin-top:8px;font-size:12px;color:var(--warn)}
 .bar{height:6px;background:#0b0f16;border-radius:99px;overflow:hidden;margin-top:8px}
 .bar>div{height:100%;border-radius:99px}
@@ -156,7 +163,7 @@ html{color-scheme:dark}
   .g4{grid-template-columns:1fr 1fr;gap:10px}.g4 .card{padding:12px}.g4 .kpi h3{font-size:11px;margin-bottom:8px}.g4 .kpi .v{font-size:20px}.g4 .kpi .s{font-size:11.5px}
   .grid>*{min-width:0}
   .donut-wrap{justify-content:center}.legend{flex:1 1 100%}
-  .acc-cards{grid-template-columns:1fr}
+  .plc{flex:1 1 100%}
   .alloc-row{grid-template-columns:64px 1fr 104px;gap:8px}
   input,select,.field input,.field select,td input,td select{font-size:16px!important;min-height:44px}
   input[type=checkbox]{min-height:0;width:22px;height:22px}
@@ -653,6 +660,8 @@ function render(){
 const chart=(id,fn)=>{charts.push(()=>{const el=document.getElementById(id); if(el) fn(el);});return `<div class="chart" id="${id}"></div>`;};
 
 const VIEWS={};
+const OUVERTS=new Set();                                       // lignes dépliées, gardées quand la page se redessine
+document.addEventListener('toggle',e=>{const k=e.target.dataset?.k; if(k&&e.target.isConnected) OUVERTS[e.target.open?'add':'delete'](k);},true);
 const alerteHtml=()=>ALERTE?`<div class="banner" role="alert" style="border-color:var(--warn)"><b>⚠ ${esc(ALERTE)}</b><div class="row" style="margin-top:10px"><button class="btn small" data-act="import">Importer une sauvegarde</button><button class="btn small" data-act="illisible">Télécharger le fichier abîmé</button><button class="btn small" data-act="alerteOk">Compris</button></div></div>`:'';
 VIEWS.overview=D=>{
   const st=S.settings, d=D.prev?D.total-D.totals.at(-2):null;
@@ -664,6 +673,18 @@ VIEWS.overview=D=>{
   const accItems=D.perAcc.filter(p=>p.value>0).map(p=>({label:p.a.name,value:p.value,color:p.a.color}));
   const catItems=Object.entries(D.byCat).filter(([,v])=>v>0).map(([c,v])=>({label:CATS[c]||c,value:v,color:CAT_COLORS[c]||'#94a3b8'}));
   const ytd=D.ytdBase!=null?D.total-D.ytdBase:null;
+  const detail=p=>`<details class="acc" data-k="${esc(p.a.id)}" ${OUVERTS.has(p.a.id)?'open':''}><summary><i style="background:${p.a.color}"></i><span>${esc(p.a.name)}</span><span class="m">${eur(p.value)} · ${pct(p.share,0)}</span></summary><div class="more">
+      <div class="p">${esc(p.a.platform||CATS[p.a.cat])}</div>
+      <div class="s"><span class="${cls(p.pv)}">${seur(p.pv)} ${isFinite(p.pvPct)?'('+spct(p.pvPct)+')':''}</span> <span class="mut">de plus-value</span></div>
+      ${p.a.cap>0&&p.a.cat==='precaution'?`<div class="bar"><div style="width:${Math.min(100,p.value/p.a.cap*100)}%;background:${p.a.color}"></div></div><div class="hint" style="margin-top:4px">${pct(p.value/p.a.cap,0)} du plafond (${eur(p.a.cap)})</div>`:''}
+      ${p.a.rate>0?`<div class="live-l">Taux <b>${taux(p.a.rate)}</b> net par an · ≈ ${seur(interets(p))} d'intérêts sur un an</div>`:''}
+      ${p.a.live==='etf'&&p.a.quantity>0?`<div class="live-l">${esc(p.a.etfName||p.a.ticker||'ETF')} · cours ${p.a.price?EUR2.format(p.a.price):'—'}${p.a.priceDate?' au '+new Date(p.a.priceDate).toLocaleDateString('fr-FR'):''}<br>${String(p.a.quantity).replace('.',',')} parts · PRU ${EUR2.format(p.inv/p.a.quantity)} · <a href="https://live.euronext.com/fr/product/etfs/${esc(p.a.isin)}-XPAR" target="_blank" rel="noopener" style="color:var(--accent)">voir le cours</a></div>`:''}
+      ${p.membres?`<div class="funds membres">${p.membres.map(q=>`<div><span>${esc(q.a.name.replace(/^(PEG|PER COL) /,''))}</span><span><b>${EUR2.format(q.value)}</b> <span class="${cls(q.pv)}">${seur(q.pv)}</span></span></div>`).join('')}</div>`:''}
+      ${p.a.live==='peg'&&Array.isArray(p.a.funds)?`<div class="funds">${p.a.funds.map(f=>`<div><span>${esc(f.name)}<br><span class="hint">${String(f.parts).replace('.',',')} parts × ${EUR2.format(fundVL(f))} ${f.mode==='air'?(f.airRef>0&&AIRQ?'· suit l\'action de l\'entreprise':'· VL Amundi'):f.mode==='money'?'· monétaire estimé':idxOk(f)?'· estimé, 50 % MSCI EMU + 50 % World':'· VL du '+new Date(f.vlDate).toLocaleDateString('fr-FR')}</span></span><b>${EUR2.format(fundVal(f))}</b></div>`).join('')}</div>${(()=>{const o=p.a.funds.reduce((t,f)=>t+Math.round((f.parts||0)*(f.vl||0)*100)/100,0);return Math.abs(o-p.value)>=.5?`<div class="live-l">Dernières valeurs officielles : <b>${EUR2.format(o)}</b>. Le reste est une estimation du jour.</div>`:'';})()}`:''}
+      ${(p.a.employerPrior||[]).length?`<div class="live-l">${p.a.employerPrior.map(e=>e.est&&!(e.abondement>0)?`${esc(e.year)} : actions offertes par ton employeur, montant à confirmer`:e.est?`${esc(e.year)} ${esc(e.detail||'')} : ≈ ${eur(e.abondement)} de ton employeur (estimation, déjà dans le capital versé)`:`Employeur ${e.year} : participation ${EUR2.format(e.participation||0)} · intéressement ${EUR2.format(e.interessement||0)}${e.abondement?' · abondement '+EUR2.format(e.abondement):''}${e.detail?' ('+esc(e.detail)+')':''}`).join('<br>')}</div>`:''}
+      ${p.a.live==='bitcoin'&&p.a.quantity>0?`<div class="live-l">${String(p.a.quantity).replace('.',',')} BTC · PRU ${eur(p.inv/p.a.quantity)}${LIVE.price?` · cours ${eur(LIVE.price)} <span class="${cls(LIVE.price-p.inv/p.a.quantity)}">(${spct(LIVE.price/(p.inv/p.a.quantity)-1)})</span>`:''}</div>`:''}
+      ${p.a.note?`<div class="note">● ${esc(p.a.note)}</div>`:''}
+    </div></details>`;
   return `${banner}
   <div class="grid g4">
     <div class="card kpi"><h3>Patrimoine total</h3><div class="v">${eur(D.total)}</div>
@@ -673,26 +694,12 @@ VIEWS.overview=D=>{
     <div class="card kpi"><h3>Effort d'épargne</h3><div class="v">${eur(D.avgEffort)}<span class="mut" style="font-size:15px;font-weight:500"> /mois</span></div><div class="s">moyenne sur ${D.win} mois · ${eur(D.versYear)} versés en ${D.year}</div></div>
   </div>
   <div class="grid g3" style="margin-top:16px">
-    <div class="card"><h3>Répartition par placement</h3><div class="donut-wrap">${donut(accItems,fmtK(D.total),'au total')}${legend(accItems,D.total)}</div></div>
+    <div class="card"><h3>Répartition par placement</h3><div class="donut-wrap">${donut(accItems,fmtK(D.total),'au total')}<div class="plc">${D.perAcc.filter(p=>!p.a.archived).map(detail).join('')}</div></div></div>
     <div class="card"><h3>Répartition par nature</h3><div class="donut-wrap">${donut(catItems,catItems.length+' poches','')}${legend(catItems,D.total)}</div></div>
     <div class="card"><h3>Points d'attention</h3><div class="insights">${insights(D).map(i=>`<div class="ins" style="--k:${i.k}"><span class="ic">${i.ic}</span><span>${i.t}</span></div>`).join('')}</div></div>
   </div>
   <div class="card" style="margin-top:16px"><h3>Évolution du patrimoine <span class="r hint">zone = valeur · pointillés = capital versé · l'écart = tes plus-values</span></h3>
-    ${chart('c-ov',el=>lineChart(el,{labels:D.months.map(m=>mLabel(m)),series:[{name:'Capital versé',color:'#8b98a9',values:D.rows.map(r=>r.invested),dash:true},{name:'Patrimoine',color:'#6ea8fe',values:D.totals,area:true}]}))}</div>
-  <div class="card" style="margin-top:16px"><h3>Mes placements</h3><div class="acc-cards">
-    ${D.perAcc.filter(p=>!p.a.archived).map(p=>`<div class="acc" style="--c:${p.a.color}">
-      <div class="n">${esc(p.a.name)}</div><div class="p">${esc(p.a.platform||CATS[p.a.cat])}</div>
-      <div class="v">${eur(p.value)}</div>
-      <div class="s"><span class="${cls(p.pv)}">${seur(p.pv)} ${isFinite(p.pvPct)?'('+spct(p.pvPct)+')':''}</span> <span class="mut">· ${pct(p.share,0)} du total</span></div>
-      ${p.a.cap>0&&p.a.cat==='precaution'?`<div class="bar"><div style="width:${Math.min(100,p.value/p.a.cap*100)}%;background:${p.a.color}"></div></div><div class="hint" style="margin-top:4px">${pct(p.value/p.a.cap,0)} du plafond (${eur(p.a.cap)})</div>`:''}
-      ${p.a.rate>0?`<div class="live-l">Taux <b>${taux(p.a.rate)}</b> net par an · ≈ ${seur(interets(p))} d'intérêts sur un an</div>`:''}
-      ${p.a.live==='etf'&&p.a.quantity>0?`<div class="live-l">${esc(p.a.etfName||p.a.ticker||'ETF')} · cours ${p.a.price?EUR2.format(p.a.price):'—'}${p.a.priceDate?' au '+new Date(p.a.priceDate).toLocaleDateString('fr-FR'):''}<br>${String(p.a.quantity).replace('.',',')} parts · PRU ${EUR2.format(p.inv/p.a.quantity)} · <a href="https://live.euronext.com/fr/product/etfs/${esc(p.a.isin)}-XPAR" target="_blank" rel="noopener" style="color:var(--accent)">voir le cours</a></div>`:''}
-      ${p.membres?`<div class="funds membres">${p.membres.map(q=>`<div><span>${esc(q.a.name.replace(/^(PEG|PER COL) /,''))}</span><span><b>${EUR2.format(q.value)}</b> <span class="${cls(q.pv)}">${seur(q.pv)}</span></span></div>`).join('')}</div>`:''}
-      ${p.a.live==='peg'&&Array.isArray(p.a.funds)?`<div class="funds">${p.a.funds.map(f=>`<div><span>${esc(f.name)}<br><span class="hint">${String(f.parts).replace('.',',')} parts × ${EUR2.format(fundVL(f))} ${f.mode==='air'?(f.airRef>0&&AIRQ?'· suit l\'action de l\'entreprise':'· VL Amundi'):f.mode==='money'?'· monétaire estimé':idxOk(f)?'· estimé, 50 % MSCI EMU + 50 % World':'· VL du '+new Date(f.vlDate).toLocaleDateString('fr-FR')}</span></span><b>${EUR2.format(fundVal(f))}</b></div>`).join('')}</div>${(()=>{const o=p.a.funds.reduce((t,f)=>t+Math.round((f.parts||0)*(f.vl||0)*100)/100,0);return Math.abs(o-p.value)>=.5?`<div class="live-l">Dernières valeurs officielles : <b>${EUR2.format(o)}</b>. Le reste est une estimation du jour.</div>`:'';})()}`:''}
-      ${(p.a.employerPrior||[]).length?`<div class="live-l">${p.a.employerPrior.map(e=>e.est&&!(e.abondement>0)?`${esc(e.year)} : actions offertes par ton employeur, montant à confirmer`:e.est?`${esc(e.year)} ${esc(e.detail||'')} : ≈ ${eur(e.abondement)} de ton employeur (estimation, déjà dans le capital versé)`:`Employeur ${e.year} : participation ${EUR2.format(e.participation||0)} · intéressement ${EUR2.format(e.interessement||0)}${e.abondement?' · abondement '+EUR2.format(e.abondement):''}${e.detail?' ('+esc(e.detail)+')':''}`).join('<br>')}</div>`:''}
-      ${p.a.live==='bitcoin'&&p.a.quantity>0?`<div class="live-l">${String(p.a.quantity).replace('.',',')} BTC · PRU ${eur(p.inv/p.a.quantity)}${LIVE.price?` · cours ${eur(LIVE.price)} <span class="${cls(LIVE.price-p.inv/p.a.quantity)}">(${spct(LIVE.price/(p.inv/p.a.quantity)-1)})</span>`:''}</div>`:''}
-      ${p.a.note?`<div class="note">● ${esc(p.a.note)}</div>`:''}
-    </div>`).join('')}</div></div>`;
+    ${chart('c-ov',el=>lineChart(el,{labels:D.months.map(m=>mLabel(m)),series:[{name:'Capital versé',color:'#8b98a9',values:D.rows.map(r=>r.invested),dash:true},{name:'Patrimoine',color:'#6ea8fe',values:D.totals,area:true}]}))}</div>`;
 };
 
 VIEWS.evolution=D=>{
